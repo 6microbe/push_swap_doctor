@@ -1,0 +1,6 @@
+ps_doctor
+obj/
+mlx/
+ps_worst.txt
+tests/push_swap
+tests/fuzz
