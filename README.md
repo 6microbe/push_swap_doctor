@@ -1,50 +1,98 @@
 # push_swap doctor
 
-Un checker pour ton `push_swap` de 42, écrit en C. Il ne dit pas juste OK ou KO : il montre **où** ton programme gaspille des coups, et te laisse regarder le tri dans une fenêtre MiniLibX.
+Un checker pour ton `push_swap` de 42, écrit en C.
+Il ne dit pas juste OK ou KO : il montre **où** ton programme gaspille des coups, et rejoue le tri dans une fenêtre.
 
 ![viewer](docs/screenshot.png)
 
-## Où mettre quoi
+## Sommaire
+
+1. [Où mettre l'outil](#1-où-mettre-loutil)
+2. [Installation à 42](#2-installation-à-42)
+3. [Installation sur ton PC](#3-installation-sur-ton-pc)
+4. [Installation sans X11 (ssh, serveur)](#4-installation-sans-x11-ssh-serveur)
+5. [Utilisation](#5-utilisation)
+6. [Problèmes fréquents](#6-problèmes-fréquents)
+
+---
+
+## 1. Où mettre l'outil
 
 Clone l'outil **à côté** de ton push_swap, jamais dedans : il ne doit pas finir dans le repo que tu rends.
 
 ```
 ~/
 ├── push_swap/              ← ton projet (le repo que tu rends)
-│   ├── Makefile
-│   ├── src/ ...
 │   └── push_swap           ← ton exécutable, après make
 │
 └── push_swap_doctor/       ← l'outil
-    ├── ps_doctor           ← l'exécutable de l'outil, après make
-    └── ps_worst.txt        ← créé par le mode batch (le pire run)
+    └── ps_doctor           ← l'exécutable de l'outil, après make
 ```
 
-Toutes les commandes ci-dessous se lancent **depuis `push_swap_doctor/`**. Ton programme s'appelle donc `../push_swap/push_swap`.
+Toutes les commandes se lancent **depuis `push_swap_doctor/`**. Ton programme s'appelle donc `../push_swap/push_swap`.
 
-## Installer (une seule fois)
+---
+
+## 2. Installation à 42
+
+Pas de sudo, rien à installer. Copie-colle :
 
 ```sh
 cd ~
 git clone https://github.com/6microbe/push_swap_doctor.git
 cd push_swap_doctor
 make
+make -C ../push_swap
 ```
 
-`make` télécharge la MiniLibX tout seul la première fois. Pas besoin de sudo, ni d'installer X11 :
+C'est tout. Selon ta machine, `make` affiche peut-être cette ligne à la fin, c'est normal :
 
-- si la machine a les fichiers de développement X11 (`libx11-dev`, `libX11-devel`), ils sont utilisés ;
-- sinon (beaucoup de machines de 42), `make` prend la copie des headers X11 fournie dans `x11/include` et utilise les bibliothèques X11 déjà installées. Tu verras :
-  ```
-  Note: no X11 headers on this machine, built the window with x11/include.
-  ```
-- et si la machine n'a pas du tout X11 (serveur, ssh), l'outil est compilé sans fenêtre : utilise `-n`.
+```
+Note: no X11 headers on this machine, built the window with x11/include.
+```
 
-Pense aussi à compiler ton push_swap : `make -C ../push_swap`.
+Les machines de 42 n'ont souvent pas les fichiers X11 pour compiler la fenêtre. L'outil en fournit une copie (`x11/include`) et s'en sert tout seul. La fenêtre marche quand même.
 
-## Utiliser
+---
 
-### 1. Vérifier un run et voir où tu perds des coups
+## 3. Installation sur ton PC
+
+**Avec sudo**, installe d'abord X11 (une seule fois) :
+
+| Système | Commande |
+| --- | --- |
+| Ubuntu / Debian | `sudo apt install libx11-dev libxext-dev` |
+| Fedora | `sudo dnf install libX11-devel libXext-devel` |
+
+Puis :
+
+```sh
+git clone https://github.com/6microbe/push_swap_doctor.git
+cd push_swap_doctor
+make
+```
+
+**Sans sudo**, pas de souci : fais juste `make`, comme à 42.
+
+> macOS n'est pas supporté (la MiniLibX utilisée ici est celle de Linux).
+
+---
+
+## 4. Installation sans X11 (ssh, serveur)
+
+Si la machine n'a pas du tout X11 (pas d'écran, connexion ssh), `make` compile l'outil **sans la fenêtre** et affiche :
+
+```
+Note: no X11 libraries found, built without the window (-n mode only).
+```
+
+Tout le reste marche : rapport, coups gaspillés, mode batch. Ajoute juste `-n` à tes commandes (voir plus bas).
+
+---
+
+## 5. Utilisation
+
+### Vérifier un run
 
 ```sh
 ARG="4 67 3 87 23"; ../push_swap/push_swap $ARG | ./ps_doctor $ARG
@@ -52,12 +100,12 @@ ARG="4 67 3 87 23"; ../push_swap/push_swap $ARG | ./ps_doctor $ARG
 
 Tu obtiens :
 
-- si A est trié et B vide (et sinon, où ça coince)
-- le nombre d'opérations et la note de la correction (3, 5, 100 et 500 nombres)
-- **les coups gaspillés** : `ra` puis `rra`, des rotations prises dans le mauvais sens, `ra` + `rb` qui pourraient être `rr`, `pb` juste avant `pa`, des coups sur une pile vide
-- la note que tu aurais sans eux
+- **le résultat** : A trié et B vide, ou bien où ça coince
+- **le nombre d'opérations** et la note de la correction (3, 5, 100 et 500 nombres)
+- **les coups gaspillés** : `ra` puis `rra`, rotations dans le mauvais sens, `ra` + `rb` au lieu de `rr`, `pb` juste avant `pa`...
+- **la note que tu aurais** sans ces coups
 
-Ensuite une fenêtre rejoue le run. Les marques roses sur la timeline sont les coups gaspillés.
+Puis une fenêtre rejoue le run. Les marques roses sur la barre du bas sont les coups gaspillés.
 
 | Touche | Action |
 | --- | --- |
@@ -67,57 +115,61 @@ Ensuite une fenêtre rejoue le run. Les marques roses sur la timeline sont les c
 | `début` `fin` | aller au début / à la fin |
 | `échap` | quitter |
 
-Ajoute `-n` pour avoir seulement le rapport, sans fenêtre :
+Sans fenêtre, ajoute `-n` :
 
 ```sh
 ARG="4 67 3 87 23"; ../push_swap/push_swap $ARG | ./ps_doctor -n $ARG
 ```
 
-### 2. Tester plein de runs, comme à la correction
+### Tester plein de runs, comme à la correction
 
 ```sh
 ./ps_doctor --batch ../push_swap/push_swap 100        # 50 runs de 100 nombres
 ./ps_doctor --batch ../push_swap/push_swap 500 20     # 20 runs de 500 nombres
-./ps_doctor --batch ../push_swap/push_swap 5          # tous les ordres de 5 nombres (120 runs)
+./ps_doctor --batch ../push_swap/push_swap 5          # tous les ordres de 5 nombres
 ```
 
-L'outil lance ton programme sur chaque entrée et signale les runs qui :
+L'outil signale les runs qui :
 
-- affichent `Error` sur une entrée valide
+- affichent `Error` alors que l'entrée est valide
 - crashent (segfault...)
 - bloquent plus de 10 s
 - laissent des nombres dans B ou finissent pas triés
 - écrivent autre chose qu'une opération par ligne
 
-Tu as la répartition des notes et les pires runs. Les nombres sont tirés sur tout l'intervalle des int : un `a - b` qui déborde se voit tout de suite.
+Les nombres sont tirés sur tout l'intervalle des int : un `a - b` qui déborde se voit tout de suite.
 
-### 3. Rejouer le pire run
+### Rejouer le pire run
 
-Le mode batch sauve le pire run dans `ps_worst.txt`. Pour le regarder dans la fenêtre :
+Le mode batch sauve le pire run dans `ps_worst.txt` :
 
 ```sh
 ARG="$(cat ps_worst.txt)"; ../push_swap/push_swap $ARG | ./ps_doctor $ARG
 ```
 
-## Bon à savoir
+### Bon à savoir
 
-- **zsh** (le shell par défaut à 42) ne coupe pas `$ARG` en plusieurs arguments : ton push_swap reçoit `"4 67 3 87 23"` en un seul argument. Si ton push_swap ne gère pas ça, écris `${=ARG}` au lieu de `$ARG`, ou lance `bash` avant.
-- La sortie est lue comme le checker : une opération par ligne, rien d'autre. Un espace en trop, une ligne vide ou un `\r` donnent une erreur avec le numéro de la ligne.
-- Tes messages de debug sur la sortie d'erreur (`stderr`) ne gênent pas : seule la sortie standard est lue.
-- Pour laisser plus de temps aux runs : `PS_DOCTOR_TIMEOUT=30 ./ps_doctor --batch ../push_swap/push_swap 500`.
+- **zsh** (le shell par défaut à 42) passe `$ARG` comme un seul argument. Si ton push_swap ne gère pas ça, écris `${=ARG}` à la place de `$ARG`.
+- La sortie est lue **comme le checker** : une opération par ligne, rien d'autre. Un espace en trop ou une ligne vide donnent une erreur avec le numéro de la ligne.
+- Tes messages de debug sur `stderr` ne gênent pas : seule la sortie standard est lue.
+- Plus de temps pour les gros runs : `PS_DOCTOR_TIMEOUT=30 ./ps_doctor --batch ../push_swap/push_swap 500`
 
-## Problèmes fréquents
+---
 
-| Message | Solution |
+## 6. Problèmes fréquents
+
+| Tu vois | Fais |
 | --- | --- |
 | `Error: cannot run ../push_swap/push_swap` | compile ton projet : `make -C ../push_swap` |
 | `Error: cannot open a window` | pas d'écran (ssh...) : ajoute `-n` |
-| `No window: ps_doctor was built without MiniLibX` | pas de X11 du tout sur la machine : ajoute `-n` |
-| `configure [error] : Can't find a suitable X11 include directory` | ancienne version de l'outil : `git pull` puis `make` |
-| `Pipe your push_swap output` | il manque le `\|` : `../push_swap/push_swap $ARG \| ./ps_doctor $ARG` |
-| `Error: numbers must be distinct ints` | tes nombres ont un doublon ou ne sont pas des int |
+| `No window: ps_doctor was built without MiniLibX` | pas de X11 sur la machine : ajoute `-n` |
+| `configure [error] : Can't find a suitable X11 include directory` | vieille version de l'outil : `git pull` puis `make` |
+| `Pipe your push_swap output` | il manque le `\|` dans ta commande |
+| `Error: numbers must be distinct ints` | doublon dans tes nombres, ou pas des int |
 
-## Tests
+---
+
+## Pour les curieux
 
 ```sh
 make test               # 37 tests
