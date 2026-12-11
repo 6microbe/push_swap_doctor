@@ -1,0 +1,73 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   pairs.c                                            :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: 6microbe <6microbe@learner.42.tech>        +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/11 15:20:00 by 6microbe          #+#    #+#             */
+/*   Updated: 2026/12/11 15:20:00 by 6microbe         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "ps_doctor.h"
+
+static int	undo_each_other(int op, int last)
+{
+	return ((op == PA && last == PB) || (op == PB && last == PA));
+}
+
+/*
+** pb then pa (or pa then pb) right after each other move the same number
+** back: both can go. Works in place on p->out.
+*/
+int	remove_push_pairs(t_pass *p)
+{
+	int	in;
+	int	out;
+
+	in = -1;
+	out = 0;
+	while (++in < p->out.count)
+	{
+		if (out > 0 && undo_each_other(p->out.op[in], p->out.op[out - 1]))
+		{
+			out--;
+			if (p->r)
+				add_spot(p->r, p->origin[out], 2, SPOT_PAIR);
+			continue ;
+		}
+		p->origin[out] = p->origin[in];
+		p->out.op[out++] = p->out.op[in];
+	}
+	p->out.count = out;
+	return (1);
+}
+
+int	add_spot(t_report *r, int index, int saved, int kind)
+{
+	t_spot	*bigger;
+	int		i;
+
+	bigger = malloc(sizeof(t_spot) * (r->nspots + 1));
+	if (!bigger)
+		return (0);
+	i = -1;
+	while (++i < r->nspots)
+		bigger[i] = r->spots[i];
+	bigger[i].index = index;
+	bigger[i].saved = saved;
+	bigger[i].kind = kind;
+	free(r->spots);
+	r->spots = bigger;
+	r->nspots++;
+	return (1);
+}
+
+void	report_free(t_report *r)
+{
+	ops_free(&r->best);
+	free(r->spots);
+	r->spots = NULL;
+	r->nspots = 0;
+}
