@@ -10,6 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <unistd.h>
 #include <sys/time.h>
 #include "mlx.h"
 #include "viz.h"
@@ -64,6 +65,7 @@ int	on_loop(t_viz *v)
 	long	now;
 	int		steps;
 
+	usleep(4000);
 	now = clock_ms();
 	if (!v->playing || v->index >= v->ops->count)
 	{

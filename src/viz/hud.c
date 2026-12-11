@@ -33,7 +33,8 @@ static void	draw_status(t_viz *v, int *xy)
 	else if (v->index > 0)
 		text(v, xy, C_DIM, op_name(v->ops->op[v->index - 1]));
 	xy[0] += 200;
-	g[0] = '\0';
+	g[0] = '-';
+	g[1] = '\0';
 	grade(v->n, v->ops->count, g);
 	snprintf(buf, sizeof(buf), "grade %s   wasted %d", g, v->r->saved);
 	text(v, xy, C_TEXT, buf);
