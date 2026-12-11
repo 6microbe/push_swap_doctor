@@ -5,7 +5,12 @@ MLX_DIR		= mlx
 MLX_URL		= https://github.com/42Paris/minilibx-linux.git
 MLX			= $(MLX_DIR)/libmlx.a
 INC			= -Iinclude -I$(MLX_DIR)
-LIBS		= -L$(MLX_DIR) -lmlx -lXext -lX11 -lm -lbsd
+
+# The window needs X11 headers (libx11-dev / libX11-devel). Without them,
+# ps_doctor is built without the window: everything else still works.
+X11_TEST	= printf '\043include <X11/Xlib.h>\n\043include <X11/extensions/XShm.h>\nint main(void){return 0;}' \
+			  | $(CC) -x c - -o /dev/null -lXext -lX11 >/dev/null 2>&1 && echo yes
+WINDOW		?= $(shell $(X11_TEST))
 
 SRC			= src/main.c \
 			  src/core/stack.c src/core/apply.c src/core/ops_list.c \
@@ -18,17 +23,30 @@ SRC			= src/main.c \
 			  src/batch/batch.c src/batch/batch_run.c src/batch/buffer.c \
 			  src/batch/eval.c src/batch/exec.c src/batch/exec_read.c \
 			  src/batch/inputs.c src/batch/summary.c src/batch/worst.c \
-			  src/batch/config.c \
-			  src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
+			  src/batch/config.c
+
+ifeq ($(WINDOW),yes)
+SRC			+= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
 			  src/viz/control.c src/viz/keys.c
+LIBS		= -L$(MLX_DIR) -lmlx -lXext -lX11 -lm
+DEPS		= $(MLX)
+else
+SRC			+= src/viz_none/viz_none.c
+LIBS		=
+DEPS		=
+endif
+
 OBJ			= $(SRC:src/%.c=obj/%.o)
 
 all: $(NAME)
 
-$(NAME): $(MLX) $(OBJ)
+$(NAME): $(DEPS) $(OBJ)
 	$(CC) $(CFLAGS) $(OBJ) $(LIBS) -o $(NAME)
+ifneq ($(WINDOW),yes)
+	@echo "Note: X11 headers not found, built without the window (-n mode only)."
+endif
 
-obj/%.o: src/%.c include/ps_doctor.h include/viz.h | $(MLX)
+obj/%.o: src/%.c include/ps_doctor.h include/viz.h | $(DEPS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -c $< -o $@
 
