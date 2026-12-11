@@ -72,36 +72,51 @@ int	op_from_word(const char *word, int len)
 	return (-1);
 }
 
-static int	is_space(char c)
-{
-	return (c == ' ' || (c >= 9 && c <= 13));
-}
-
 /*
-** Splits text on spaces and new lines. Returns the index + 1 of the first
-** unknown word, -1 on malloc failure, or 0 when everything is fine.
+** One operation per line, like the checker: no spaces, no empty lines.
+** The last line may miss its new line. Returns the number of the first
+** bad line, -1 on malloc failure, or 0 when everything is fine.
 */
 int	parse_ops(const char *text, t_ops *ops)
 {
 	int	start;
 	int	i;
+	int	line;
 	int	op;
 
 	i = 0;
+	line = 0;
 	while (text[i])
 	{
-		while (is_space(text[i]))
-			i++;
+		line++;
 		start = i;
-		while (text[i] && !is_space(text[i]))
+		while (text[i] && text[i] != '\n')
 			i++;
-		if (i == start)
-			break ;
 		op = op_from_word(text + start, i - start);
 		if (op < 0)
-			return (ops->count + 1);
+			return (line);
 		if (!ops_push(ops, op))
 			return (-1);
+		if (text[i])
+			i++;
 	}
 	return (0);
+}
+
+/*
+** Start of line number `line` (from 1) in text. Its length goes in *len.
+*/
+const char	*line_at(const char *text, int line, int *len)
+{
+	while (--line > 0 && *text)
+	{
+		while (*text && *text != '\n')
+			text++;
+		if (*text)
+			text++;
+	}
+	*len = 0;
+	while (text[*len] && text[*len] != '\n')
+		(*len)++;
+	return (text);
 }
