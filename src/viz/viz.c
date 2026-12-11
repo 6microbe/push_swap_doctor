@@ -1,0 +1,96 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   viz.c                                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: 6microbe <6microbe@learner.42.tech>        +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/11 15:20:00 by 6microbe          #+#    #+#             */
+/*   Updated: 2026/12/11 15:20:00 by 6microbe         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include <stdio.h>
+#include <string.h>
+#include "mlx.h"
+#include "viz.h"
+
+static void	mark_wasted(t_viz *v)
+{
+	int	i;
+	int	k;
+
+	i = 0;
+	while (i < v->r->nspots)
+	{
+		k = v->r->spots[i].index;
+		if (k >= 0 && k < v->ops->count)
+			v->wasted[k] = 1;
+		i++;
+	}
+}
+
+static void	viz_free(t_viz *v)
+{
+	if (v->img)
+		mlx_destroy_image(v->mlx, v->img);
+	if (v->win)
+		mlx_destroy_window(v->mlx, v->win);
+	if (v->mlx)
+	{
+		mlx_destroy_display(v->mlx);
+		free(v->mlx);
+	}
+	ps_free(&v->ps);
+	free(v->wasted);
+}
+
+static int	viz_init(t_viz *v)
+{
+	int	endian;
+
+	v->wasted = calloc(v->ops->count + 1, 1);
+	if (!v->wasted || !ps_init(&v->ps, v->ranks, v->n))
+		return (0);
+	mark_wasted(v);
+	v->mlx = mlx_init();
+	if (!v->mlx)
+		return (0);
+	v->win = mlx_new_window(v->mlx, WIN_W, WIN_H, "push_swap doctor");
+	if (!v->win)
+		return (0);
+	v->img = mlx_new_image(v->mlx, WIN_W, WIN_H);
+	if (!v->img)
+		return (0);
+	v->addr = mlx_get_data_addr(v->img, &v->bpp, &v->line, &endian);
+	return (v->addr != NULL);
+}
+
+/*
+** Opens the window and replays ops. Returns 0 if no window could be opened.
+*/
+int	viz_open(const int *ranks, int n, const t_ops *ops, const t_report *r)
+{
+	t_viz	v;
+
+	memset(&v, 0, sizeof(v));
+	v.ranks = ranks;
+	v.n = n;
+	v.ops = ops;
+	v.r = r;
+	v.speed = 6;
+	if (!viz_init(&v))
+	{
+		fprintf(stderr, "Error: cannot open a window (use -n without one)\n");
+		viz_free(&v);
+		return (0);
+	}
+	v.last_ms = clock_ms();
+	render(&v);
+	mlx_hook(v.win, 2, 1L << 0, on_key, &v);
+	mlx_hook(v.win, 17, 0, on_close, &v);
+	mlx_loop_hook(v.mlx, on_loop, &v);
+	mlx_loop(v.mlx);
+	viz_free(&v);
+	return (1);
+}
