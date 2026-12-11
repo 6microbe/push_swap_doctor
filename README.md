@@ -45,13 +45,13 @@ make
 make -C ../push_swap
 ```
 
-C'est tout. Selon ta machine, `make` affiche peut-être cette ligne à la fin, c'est normal :
+C'est tout. La dernière ligne de `make` te dit ce que tu as :
 
-```
-Note: no X11 headers on this machine, built the window with x11/include.
-```
-
-Les machines de 42 n'ont souvent pas les fichiers X11 pour compiler la fenêtre. L'outil en fournit une copie (`x11/include`) et s'en sert tout seul. La fenêtre marche quand même.
+| Message | Ça veut dire |
+| --- | --- |
+| `ps_doctor ready, with the window.` | tout est là |
+| `ps_doctor ready, with the window (X11 headers from x11/include).` | tout est là aussi : la machine n'avait pas les fichiers X11, l'outil a pris sa copie (`x11/include`) |
+| `ps_doctor ready, WITHOUT the window ...` | pas de fenêtre, voir la [partie 4](#4-installation-sans-x11-ssh-serveur) |
 
 ---
 
@@ -76,6 +76,8 @@ make
 
 > macOS n'est pas supporté (la MiniLibX utilisée ici est celle de Linux).
 
+Testé avec gcc 13, gcc 14, clang 18 et les règles de gcc 15 (C23), avec et sans X11.
+
 ---
 
 ## 4. Installation sans X11 (ssh, serveur)
@@ -83,10 +85,14 @@ make
 Si la machine n'a pas du tout X11 (pas d'écran, connexion ssh), `make` compile l'outil **sans la fenêtre** et affiche :
 
 ```
-Note: no X11 libraries found, built without the window (-n mode only).
+ps_doctor ready, WITHOUT the window: no X11 on this machine. Use -n.
 ```
 
+Même chose sans internet (la MiniLibX ne peut pas être téléchargée) : relance `make` quand tu as du réseau, la fenêtre sera ajoutée.
+
 Tout le reste marche : rapport, coups gaspillés, mode batch. Ajoute juste `-n` à tes commandes (voir plus bas).
+
+> **WSL (Windows)** : la fenêtre s'affiche avec Windows 11 (WSLg). Sinon, utilise `-n`.
 
 ---
 
@@ -163,7 +169,8 @@ ARG="$(cat ps_worst.txt)"; ../push_swap/push_swap $ARG | ./ps_doctor $ARG
 | `Error: cannot run ../push_swap/push_swap` | compile ton projet : `make -C ../push_swap` |
 | `Error: cannot open a window` | pas d'écran (ssh...) : ajoute `-n` |
 | `No window: ps_doctor was built without MiniLibX` | pas de X11 sur la machine : ajoute `-n` |
-| `configure [error] : Can't find a suitable X11 include directory` | vieille version de l'outil : `git pull` puis `make` |
+| `MiniLibX could not be downloaded` | pas d'internet : relance `make` plus tard, ou utilise `-n` |
+| une erreur de compilation dans `mlx/` | vieille version de l'outil : `git pull`, `rm -rf mlx obj`, puis `make` |
 | `Pipe your push_swap output` | il manque le `\|` dans ta commande |
 | `Error: numbers must be distinct ints` | doublon dans tes nombres, ou pas des int |
 

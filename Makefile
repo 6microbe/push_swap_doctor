@@ -3,22 +3,7 @@ CC			= cc
 # gnu17: MiniLibX declares its callbacks as int (*)(), which C23 (the default
 # of GCC 15) reads as int (*)(void).
 CFLAGS		= -Wall -Wextra -Werror -std=gnu17
-MLX_DIR		= mlx
-MLX_URL		= https://github.com/42Paris/minilibx-linux.git
-MLX			= $(MLX_DIR)/libmlx.a
-INC			= -Iinclude -I$(MLX_DIR)
-
-# The window needs the X11 headers. If the machine does not have them (no
-# libx11-dev / libX11-devel and no sudo), the copy in x11/include is used with
-# the X11 libraries already installed. If even those are missing, ps_doctor
-# is built without the window: everything else still works.
-X11_DIR		= x11/include
-X11_PROG	= printf '\043include <X11/Xlib.h>\n\043include <X11/extensions/XShm.h>\nint main(void){return 0;}'
-X11_SYS		= $(X11_PROG) | $(CC) -x c - -o /dev/null -lXext -lX11 \
-			  >/dev/null 2>&1 && echo system
-X11_OWN		= $(X11_PROG) | $(CC) -I$(X11_DIR) -x c - -o /dev/null \
-			  -l:libXext.so.6 -l:libX11.so.6 >/dev/null 2>&1 && echo bundled
-X11_MODE	:= $(shell ($(X11_SYS)) || ($(X11_OWN)))
+INC			= -Iinclude
 
 SRC			= src/main.c \
 			  src/core/stack.c src/core/apply.c src/core/ops_list.c \
@@ -32,51 +17,102 @@ SRC			= src/main.c \
 			  src/batch/eval.c src/batch/exec.c src/batch/exec_read.c \
 			  src/batch/inputs.c src/batch/summary.c src/batch/worst.c \
 			  src/batch/config.c
+SRC_WIN		= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
+			  src/viz/control.c src/viz/keys.c
+SRC_NOWIN	= src/viz_none/viz_none.c
+
+# ---------------------------------------------------------------------------
+# The window (MiniLibX + X11) is optional. make picks the first that works:
+#   system   the machine has the X11 development files
+#   bundled  only the X11 libraries: the headers come from x11/include
+#   none     no X11 at all, or MiniLibX could not be downloaded:
+#            ps_doctor is built without the window (use -n)
+# ---------------------------------------------------------------------------
+MLX_DIR		= mlx
+MLX_URL		= https://github.com/42Paris/minilibx-linux.git
+MLX_COMMIT	= f07d00f07c5c652223f505b526f84dab73cf2598
+MLX			= $(MLX_DIR)/libmlx.a
+X11_DIR		= x11/include
+
+# The test program really calls X11, so a link that only works on paper
+# (static libraries, missing dependencies) is caught here and not later.
+X11_PROG	= printf '\043include <X11/Xlib.h>\n\043include <X11/extensions/XShm.h>\nint main(void){Display *d = XOpenDisplay(0); return d ? XShmQueryExtension(d) : 0;}'
+X11_SYS		= $(X11_PROG) | $(CC) -x c - -o /dev/null -lXext -lX11 \
+			  >/dev/null 2>&1 && echo system
+X11_OWN		= $(X11_PROG) | $(CC) -I$(X11_DIR) -x c - -o /dev/null \
+			  -l:libXext.so.6 -l:libX11.so.6 >/dev/null 2>&1 && echo bundled
+CLEANING	= $(filter clean fclean,$(MAKECMDGOALS))
+
+ifeq ($(CLEANING),)
+X11_MODE	:= $(shell ($(X11_SYS)) || ($(X11_OWN)) || echo none)
+endif
+
+# MiniLibX is downloaded once, at a fixed version. Without network, no window.
+ifneq ($(filter system bundled,$(X11_MODE)),)
+MLX_READY	:= $(shell [ -f $(MLX_DIR)/Makefile.mk ] || { rm -rf $(MLX_DIR); \
+			  git clone -q $(MLX_URL) $(MLX_DIR) >/dev/null 2>&1 \
+			  && git -C $(MLX_DIR) -c advice.detachedHead=false \
+			  checkout -q $(MLX_COMMIT) >/dev/null 2>&1; }; \
+			  [ -f $(MLX_DIR)/Makefile.mk ] && echo yes)
+ifneq ($(MLX_READY),yes)
+X11_MODE	:= none
+NO_MLX		:= yes
+endif
+endif
 
 ifeq ($(X11_MODE),system)
+INC			+= -I$(MLX_DIR)
 LIBS		= -L$(MLX_DIR) -lmlx -lXext -lX11 -lm
 MLX_INC		= /usr/include
 else ifeq ($(X11_MODE),bundled)
-INC			+= -I$(X11_DIR)
+INC			+= -I$(MLX_DIR) -I$(X11_DIR)
 LIBS		= -L$(MLX_DIR) -lmlx -l:libXext.so.6 -l:libX11.so.6 -lm
-MLX_INC		= $(CURDIR)/$(X11_DIR)
-else
-X11_MODE	:= none
+MLX_INC		= ../$(X11_DIR)
 endif
 
-ifeq ($(X11_MODE),none)
-SRC			+= src/viz_none/viz_none.c
+ifneq ($(filter system bundled,$(X11_MODE)),)
+SRC			+= $(SRC_WIN)
+DEPS		= $(MLX)
+else
+SRC			+= $(SRC_NOWIN)
 LIBS		=
 DEPS		=
-else
-SRC			+= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
-			  src/viz/control.c src/viz/keys.c
-DEPS		= $(MLX)
 endif
 
-# Only the library is built (not the MiniLibX tests, which need libbsd).
-MLX_MAKE	= $(MAKE) -C $(MLX_DIR) -f Makefile.mk CC="$(CC) -std=gnu17" \
-			  INC=$(MLX_INC)
-
 OBJ			= $(SRC:src/%.c=obj/%.o)
+# Relinks when the window mode changes between two builds.
+MODE_STAMP	= obj/.mode-$(X11_MODE)
 
 all: $(NAME)
 
-$(NAME): $(DEPS) $(OBJ)
+$(NAME): $(DEPS) $(OBJ) $(MODE_STAMP)
 	$(CC) $(CFLAGS) $(OBJ) $(LIBS) -o $(NAME)
-ifeq ($(X11_MODE),bundled)
-	@echo "Note: no X11 headers on this machine, built the window with x11/include."
-else ifeq ($(X11_MODE),none)
-	@echo "Note: no X11 libraries found, built without the window (-n mode only)."
+ifeq ($(X11_MODE),system)
+	@echo "ps_doctor ready, with the window."
+else ifeq ($(X11_MODE),bundled)
+	@echo "ps_doctor ready, with the window (X11 headers from x11/include)."
+else ifeq ($(NO_MLX),yes)
+	@echo "ps_doctor ready, WITHOUT the window: MiniLibX could not be"
+	@echo "downloaded (no network?). Use -n, or run make again later."
+else
+	@echo "ps_doctor ready, WITHOUT the window: no X11 on this machine. Use -n."
 endif
 
 obj/%.o: src/%.c include/ps_doctor.h include/viz.h | $(DEPS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INC) -c $< -o $@
 
+$(MODE_STAMP):
+	@mkdir -p obj
+	@rm -f obj/.mode-*
+	@touch $@
+
+# Only the library is built: the MiniLibX tests need libbsd.
 $(MLX):
-	@if [ ! -d $(MLX_DIR) ]; then git clone --depth 1 $(MLX_URL) $(MLX_DIR); fi
-	@$(MLX_MAKE) > /dev/null 2>&1 || $(MLX_MAKE)
+	@$(MAKE) -C $(MLX_DIR) -f Makefile.mk CC="$(CC) -std=gnu17" \
+		INC=$(MLX_INC) > /dev/null 2>&1 \
+		|| $(MAKE) -C $(MLX_DIR) -f Makefile.mk CC="$(CC) -std=gnu17" \
+		INC=$(MLX_INC)
 
 clean:
 	rm -rf obj
@@ -84,7 +120,8 @@ clean:
 fclean: clean
 	rm -f $(NAME)
 
-re: fclean all
+re: fclean
+	@$(MAKE) --no-print-directory all
 
 test: $(NAME)
 	@sh tests/run_tests.sh
