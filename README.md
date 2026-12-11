@@ -31,15 +31,14 @@ cd push_swap_doctor
 make
 ```
 
-`make` télécharge la MiniLibX tout seul la première fois. Pas besoin de sudo.
+`make` télécharge la MiniLibX tout seul la première fois. Pas besoin de sudo, ni d'installer X11 :
 
-**Pas de fenêtre sur ta machine ?** Pour la fenêtre, il faut les headers X11 (`libx11-dev` sur Ubuntu, `libX11-devel` sur Fedora). S'ils manquent, `make` compile quand même l'outil, sans la fenêtre, et l'affiche à la fin :
-
-```
-Note: X11 headers not found, built without the window (-n mode only).
-```
-
-Tout le reste marche pareil : le rapport, les coups gaspillés, le mode batch.
+- si la machine a les fichiers de développement X11 (`libx11-dev`, `libX11-devel`), ils sont utilisés ;
+- sinon (beaucoup de machines de 42), `make` prend la copie des headers X11 fournie dans `x11/include` et utilise les bibliothèques X11 déjà installées. Tu verras :
+  ```
+  Note: no X11 headers on this machine, built the window with x11/include.
+  ```
+- et si la machine n'a pas du tout X11 (serveur, ssh), l'outil est compilé sans fenêtre : utilise `-n`.
 
 Pense aussi à compiler ton push_swap : `make -C ../push_swap`.
 
@@ -113,8 +112,8 @@ ARG="$(cat ps_worst.txt)"; ../push_swap/push_swap $ARG | ./ps_doctor $ARG
 | --- | --- |
 | `Error: cannot run ../push_swap/push_swap` | compile ton projet : `make -C ../push_swap` |
 | `Error: cannot open a window` | pas d'écran (ssh...) : ajoute `-n` |
-| `No window: ps_doctor was built without MiniLibX` | pas de headers X11 sur la machine : ajoute `-n` |
-| `configure [error] : Can't find a suitable X11 include directory` | ancienne version de l'outil : `git pull`, `rm -rf mlx`, puis `make` |
+| `No window: ps_doctor was built without MiniLibX` | pas de X11 du tout sur la machine : ajoute `-n` |
+| `configure [error] : Can't find a suitable X11 include directory` | ancienne version de l'outil : `git pull` puis `make` |
 | `Pipe your push_swap output` | il manque le `\|` : `../push_swap/push_swap $ARG \| ./ps_doctor $ARG` |
 | `Error: numbers must be distinct ints` | tes nombres ont un doublon ou ne sont pas des int |
 
