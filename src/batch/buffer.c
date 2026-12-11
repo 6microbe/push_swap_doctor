@@ -43,3 +43,19 @@ int	append(t_ops *buf, const char *data, long len)
 	buf->count += len;
 	return (1);
 }
+
+/*
+** Ends the buffer with a NUL and hands it over as a string.
+*/
+char	*buf_text(t_ops *buf)
+{
+	char	*text;
+
+	if (!append(buf, "", 1))
+		return (NULL);
+	text = buf->op;
+	buf->op = NULL;
+	buf->count = 0;
+	buf->cap = 0;
+	return (text);
+}

@@ -26,27 +26,25 @@ static int	seen(const int *v, int count, int x)
 }
 
 /*
-** n distinct random ints in [-range, range], read from /dev/urandom.
+** n distinct random ints over the whole int range, like the evaluation:
+** it catches overflows (a - b on big numbers) in the tested program.
 */
 int	random_values(int *v, int n)
 {
-	unsigned int	raw;
-	int				fd;
-	int				range;
-	int				count;
+	int	fd;
+	int	value;
+	int	count;
 
 	fd = open("/dev/urandom", O_RDONLY);
 	if (fd < 0)
 		return (0);
-	range = n * 10 + 100;
 	count = 0;
 	while (count < n)
 	{
-		if (read(fd, &raw, sizeof(raw)) != sizeof(raw))
+		if (read(fd, &value, sizeof(value)) != sizeof(value))
 			break ;
-		raw = raw % (2 * range + 1);
-		if (!seen(v, count, (int)raw - range))
-			v[count++] = (int)raw - range;
+		if (!seen(v, count, value))
+			v[count++] = value;
 	}
 	close(fd);
 	return (count == n);

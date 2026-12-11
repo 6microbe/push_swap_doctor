@@ -24,18 +24,18 @@ static int	fail(const char *message, const char *detail)
 static int	settings(int argc, char **argv, t_batch *b)
 {
 	memset(b, 0, sizeof(*b));
-	if (argc < 2)
+	if (argc < 2 || argc > 3)
 		return (fail("Usage: ./ps_doctor --batch ./push_swap <size> [runs]"
 				"%s\n", ""));
 	b->path = argv[0];
-	b->size = atoi(argv[1]);
 	b->total = 50;
-	if (argc > 2)
-		b->total = atoi(argv[2]);
+	if (!parse_count(argv[1], &b->size)
+		|| (argc == 3 && !parse_count(argv[2], &b->total))
+		|| b->size > 1000 || b->total > 1000)
+		return (fail("Error: size and runs must be numbers from 1 to 1000"
+				"%s\n", ""));
 	if (access(b->path, X_OK) != 0)
 		return (fail("Error: cannot run %s\n", b->path));
-	if (b->size < 1 || b->size > 1000 || b->total < 1 || b->total > 1000)
-		return (fail("Error: size must be 1-1000, runs 1-1000%s\n", ""));
 	b->all_orders = b->size <= 5;
 	if (b->all_orders)
 		b->total = count_orders(b->size);

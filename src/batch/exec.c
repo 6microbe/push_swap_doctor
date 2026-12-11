@@ -10,13 +10,10 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <poll.h>
-#include <signal.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include <sys/time.h>
-#include <sys/wait.h>
 #include "ps_doctor.h"
 
 static char	**build_argv(const char *path, const int *values, int n)
@@ -44,64 +41,80 @@ static char	**build_argv(const char *path, const int *values, int n)
 	return (av);
 }
 
-static void	child(int fd[2], const char *path, char **av)
+/*
+** p[0..1]: stdout pipe, p[2..3]: stderr pipe. stdin is /dev/null, so a
+** program that reads it cannot steal the terminal.
+*/
+static void	child(int *p, const char *path, char **av)
 {
 	extern char	**environ;
+	int			null;
 
-	dup2(fd[1], 1);
-	dup2(fd[1], 2);
-	close(fd[0]);
-	close(fd[1]);
+	null = open("/dev/null", O_RDONLY);
+	if (null >= 0)
+		dup2(null, 0);
+	dup2(p[1], 1);
+	dup2(p[3], 2);
+	close(p[0]);
+	close(p[1]);
+	close(p[2]);
+	close(p[3]);
+	if (null >= 0)
+		close(null);
 	execve(path, av, environ);
 	_exit(127);
 }
 
-static void	collect(pid_t pid, int fd, t_exec *ex)
+static int	open_pipes(int *p)
 {
-	int	status;
+	if (pipe(p) < 0)
+		return (0);
+	if (pipe(p + 2) == 0)
+		return (1);
+	close(p[0]);
+	close(p[1]);
+	return (0);
+}
 
-	ex->text = read_output(fd, &ex->timed_out);
-	if (ex->timed_out)
-		kill(pid, SIGKILL);
-	close(fd);
-	waitpid(pid, &status, 0);
-	ex->exit_code = 0;
-	ex->signal = 0;
-	if (WIFEXITED(status))
-		ex->exit_code = WEXITSTATUS(status);
-	if (WIFSIGNALED(status) && !ex->timed_out)
-		ex->signal = WTERMSIG(status);
+static pid_t	start(const char *path, char **av, int *fds)
+{
+	int		p[4];
+	pid_t	pid;
+
+	if (!av || !open_pipes(p))
+		return (-1);
+	pid = fork();
+	if (pid == 0)
+		child(p, path, av);
+	close(p[1]);
+	close(p[3]);
+	fds[0] = p[0];
+	fds[1] = p[2];
+	if (pid < 0)
+	{
+		close(p[0]);
+		close(p[2]);
+	}
+	return (pid);
 }
 
 /*
-** Runs path with the numbers as arguments (n >= 1); stdout and stderr go
-** to ex->text. Returns 0 when the program could not be started at all.
+** Runs path with the numbers as arguments (n >= 1). Its stdout goes to
+** ex->text, its stderr to ex->err. Returns 0 when it could not be started.
 */
 int	run_program(const char *path, const int *values, int n, t_exec *ex)
 {
 	char	**av;
-	int		fd[2];
+	int		fds[2];
 	pid_t	pid;
 
 	memset(ex, 0, sizeof(*ex));
 	av = build_argv(path, values, n);
-	if (!av)
-		return (0);
-	if (pipe(fd) < 0)
-	{
-		free(av[1]);
-		free(av);
-		return (0);
-	}
-	pid = fork();
-	if (pid == 0)
-		child(fd, path, av);
-	close(fd[1]);
+	pid = start(path, av, fds);
 	if (pid > 0)
-		collect(pid, fd[0], ex);
-	else
-		close(fd[0]);
-	free(av[1]);
+		collect_output(pid, fds, ex);
+	if (av)
+		free(av[1]);
 	free(av);
 	return (pid > 0);
 }

@@ -31,7 +31,8 @@ static int	run_failed(t_run *run, const t_exec *ex)
 		set(run, RUN_ERROR, P_CRASH, ex->signal);
 	else if (!ex->text || ex->exit_code == 127)
 		set(run, RUN_ERROR, P_EXEC, 0);
-	else if (strstr(ex->text, "Error"))
+	else if ((ex->err && strstr(ex->err, "Error"))
+		|| !strncmp(ex->text, "Error", 5))
 		set(run, RUN_ERROR, P_ERROR, 0);
 	else if (ex->exit_code)
 		set(run, RUN_ERROR, P_EXIT, ex->exit_code);
@@ -69,8 +70,10 @@ static void	check_output(t_run *run, const char *text)
 	memset(&r, 0, sizeof(r));
 	bad = parse_ops(text, &ops);
 	ranks = to_ranks(run->values, run->n);
-	if (bad)
+	if (bad > 0)
 		set(run, RUN_ERROR, P_BAD_OP, bad);
+	else if (bad < 0)
+		set(run, RUN_ERROR, P_EXEC, 0);
 	else if (ranks && analyze(ranks, run->n, &ops, &r))
 		check_sorted(run, ranks, &ops);
 	run->count = ops.count;
@@ -91,5 +94,7 @@ void	evaluate(t_run *run, t_exec *ex)
 	if (!run_failed(run, ex))
 		check_output(run, ex->text);
 	free(ex->text);
+	free(ex->err);
 	ex->text = NULL;
+	ex->err = NULL;
 }

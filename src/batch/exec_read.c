@@ -11,9 +11,11 @@
 /* ************************************************************************** */
 
 #include <poll.h>
+#include <signal.h>
 #include <string.h>
 #include <unistd.h>
 #include <sys/time.h>
+#include <sys/wait.h>
 #include "ps_doctor.h"
 
 static long	now_ms(void)
@@ -25,31 +27,88 @@ static long	now_ms(void)
 }
 
 /*
-** Reads the child output until EOF. Gives up after TIMEOUT_MS in total.
+** Returns 1 while there is more to read, 0 at the end of the stream.
 */
-char	*read_output(int fd, int *timed_out)
+static int	read_once(int fd, t_ops *buf)
 {
-	struct pollfd	pfd;
-	t_ops			buf;
-	char			chunk[4096];
-	long			end;
-	ssize_t			got;
+	char	chunk[4096];
+	ssize_t	got;
 
-	memset(&buf, 0, sizeof(buf));
-	pfd.fd = fd;
-	pfd.events = POLLIN;
-	end = now_ms() + TIMEOUT_MS;
-	got = 1;
-	while (got > 0 && !*timed_out)
+	got = read(fd, chunk, sizeof(chunk));
+	return (got > 0 && append(buf, chunk, got));
+}
+
+/*
+** Reads stdout and stderr until both are closed. Returns 0 on timeout.
+*/
+static int	read_both(int *fds, t_ops *bufs, long end)
+{
+	struct pollfd	p[2];
+	int				left;
+	int				i;
+
+	memset(p, 0, sizeof(p));
+	p[0].fd = fds[0];
+	p[1].fd = fds[1];
+	p[0].events = POLLIN;
+	p[1].events = POLLIN;
+	left = 2;
+	while (left > 0)
 	{
-		*timed_out = now_ms() >= end || poll(&pfd, 1, end - now_ms()) == 0;
-		got = 0;
-		if (!*timed_out)
-			got = read(fd, chunk, sizeof(chunk));
-		if (got > 0 && !append(&buf, chunk, got))
-			got = -1;
+		if (now_ms() >= end || poll(p, 2, end - now_ms()) <= 0)
+			return (0);
+		i = -1;
+		while (++i < 2)
+		{
+			if (p[i].fd >= 0 && p[i].revents && !read_once(p[i].fd, &bufs[i]))
+			{
+				p[i].fd = -1;
+				left--;
+			}
+		}
 	}
-	if (!append(&buf, "", 1))
-		return (NULL);
-	return (buf.op);
+	return (1);
+}
+
+/*
+** Waits for the end of the program, even if it closed its output early.
+** Returns 0 if it had to be killed.
+*/
+static int	wait_child(pid_t pid, long end, int *status)
+{
+	while (waitpid(pid, status, WNOHANG) == 0)
+	{
+		if (now_ms() >= end)
+		{
+			kill(pid, SIGKILL);
+			waitpid(pid, status, 0);
+			return (0);
+		}
+		usleep(1000);
+	}
+	return (1);
+}
+
+void	collect_output(pid_t pid, int *fds, t_exec *ex)
+{
+	t_ops	bufs[2];
+	long	end;
+	int		status;
+
+	memset(bufs, 0, sizeof(bufs));
+	status = 0;
+	end = now_ms() + timeout_s() * 1000L;
+	ex->timed_out = !read_both(fds, bufs, end);
+	if (ex->timed_out)
+		kill(pid, SIGKILL);
+	if (!wait_child(pid, end, &status))
+		ex->timed_out = 1;
+	close(fds[0]);
+	close(fds[1]);
+	ex->text = buf_text(&bufs[0]);
+	ex->err = buf_text(&bufs[1]);
+	if (WIFEXITED(status))
+		ex->exit_code = WEXITSTATUS(status);
+	if (WIFSIGNALED(status) && !ex->timed_out)
+		ex->signal = WTERMSIG(status);
 }

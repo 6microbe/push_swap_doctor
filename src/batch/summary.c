@@ -29,11 +29,11 @@ void	print_problem(const t_run *run)
 	else if (run->problem == P_ERROR)
 		printf("printed Error on a valid input");
 	else if (run->problem == P_BAD_OP)
-		printf("operation #%d is not a push_swap operation", run->detail);
+		printf("line %d of the output is not an operation", run->detail);
 	else if (run->problem == P_CRASH)
 		printf("crashed (signal %d)", run->detail);
 	else if (run->problem == P_TIMEOUT)
-		printf("no end after %d s", TIMEOUT_MS / 1000);
+		printf("no end after %d s", timeout_s());
 	else if (run->problem == P_EXIT)
 		printf("exited with code %d", run->detail);
 	else if (run->problem == P_EXEC)
