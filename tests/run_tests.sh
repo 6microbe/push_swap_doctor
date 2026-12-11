@@ -28,7 +28,7 @@ expect() {
 # batch NAME CODE PATTERN BUG ARGS...
 batch() {
 	name=$1; code=$2; pattern=$3; bug=$4; shift 4
-	out=$(PS_BUG=$bug $VG ./ps_doctor --batch ./tests/push_swap "$@" 2>/dev/null)
+	out=$(PS_BUG=$bug PS_DOCTOR_TIMEOUT=1 $VG ./ps_doctor --batch ./tests/push_swap "$@" 2>/dev/null)
 	got=$?
 	if [ "$got" = "$code" ] && printf "%s" "$out" | grep -q -- "$pattern"; then
 		ok "$name"
@@ -37,7 +37,7 @@ batch() {
 	fi
 }
 
-cc -O2 -w -o tests/push_swap tests/fake_push_swap.c || exit 1
+cc -O2 -fwrapv -w -o tests/push_swap tests/fake_push_swap.c || exit 1
 cc -Wall -Wextra -Werror -Iinclude tests/fuzz.c src/core/*.c src/parse/*.c \
 	src/analyze/*.c -o tests/fuzz || exit 1
 
@@ -47,7 +47,12 @@ expect "already sorted, no ops"    0 "sorted"          ""            1 2 3
 expect "one number"                0 "sorted"          ""            42
 expect "not sorted"                1 "out of order"    "ra\n"        2 1 3
 expect "numbers left in B"         1 "still in B"      "pb\n"        1 2 3
-expect "unknown operation"         1 "not a push_swap" "sa\nhello\n" 2 1 3
+expect "unknown operation"         1 "line 2"          "sa\nhello\n" 2 1 3
+expect "trailing space"            1 '"sa "'           "sa \n"       2 1 3
+expect "two ops on one line"       1 "line 1"          "sa sb\n"     2 1 3
+expect "empty line"                1 "line 2"          "sa\n\n"      2 1 3
+expect "windows new line"          1 'sa\\r'          "sa\r\n"      2 1 3
+expect "no new line at the end"    0 "sorted"          "sa"          2 1 3
 expect "duplicate numbers"         2 "Error"           ""            1 1
 expect "not a number"              2 "Error"           ""            1 x
 expect "int overflow"              2 "Error"           ""            2147483648
@@ -62,8 +67,17 @@ batch "random runs"               0 "Average"        ""      20 5
 batch "program prints Error"      1 "printed Error"  error   3
 batch "program crashes"           1 "crashed"        crash   3
 batch "program leaves B"          1 "still in B"     ko      3
+batch "program hangs"             1 "no end after 1" hang    3
+batch "closes output then hangs"  1 "no end after 1" close   3
+batch "overflow on big numbers"   1 "out of order"   overflow 100 5
+batch "trailing space in output"  1 "line 1"         space   3
+batch "debug text on stderr"      0 "Failed *.*0"    stderr  3
+batch "reads stdin"               0 "Failed *.*0"    stdin   3
 out=$(./ps_doctor --batch ./nope 3 2>&1); [ $? = 2 ] && ok "missing program" || ko "missing program"
-out=$(./ps_doctor --batch ./tests/push_swap 0 2>&1); [ $? = 2 ] && ok "bad size" || ko "bad size"
+for args in "0" "abc" "100x" "1001" "100 0" "100 5 7"; do
+	./ps_doctor --batch ./tests/push_swap $args >/dev/null 2>&1
+	[ $? = 2 ] && ok "bad arguments: $args" || ko "bad arguments: $args"
+done
 rm -f ps_worst.txt
 
 echo "analyzer fuzz (rewrite must end in the same state and never be longer)"

@@ -35,7 +35,18 @@ int main(void)
 		argv[0] = line;
 		n = parse_numbers(1, argv, &values);
 		ranks = to_ranks(values, n);
-		parse_ops(bar + 1, &ops);
+		bar[1 + strcspn(bar + 1, "\n")] = '\0';
+		for (char *c = bar + 1; *c; c++)
+			if (*c == ' ')
+				*c = '\n';
+		if (parse_ops(bar + 1, &ops) != 0)
+		{
+			printf("parse error\n");
+			free(values);
+			free(ranks);
+			ops_free(&ops);
+			continue;
+		}
 		analyze(ranks, n, &ops, &r);
 		printf("%d %d %d %d %d\n", r.saved, r.best.count, same(ranks, n, &ops, &r.best),
 			r.sorted, r.best.count <= ops.count);
