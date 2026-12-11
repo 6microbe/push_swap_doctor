@@ -18,6 +18,8 @@
 #define PINK "\033[35m"
 #define DIM "\033[2m"
 #define RESET "\033[0m"
+#define NO_OPS_HINT "            no operation received: did your push_swap run?\n\
+            check its path, and build it with make -C ../push_swap\n"
 
 static const char	*spot_reason(int kind)
 {
@@ -95,6 +97,8 @@ void	print_report(const int *ranks, int n, const t_ops *ops,
 		print_unsorted(&end);
 		ps_free(&end);
 	}
+	if (!r->sorted && ops->count == 0)
+		printf(DIM NO_OPS_HINT RESET);
 	if (r->sorted && grade(n, ops->count, g))
 		printf("Grade       %s\n", g);
 	else if (r->sorted)
