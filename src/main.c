@@ -25,6 +25,30 @@ static int	usage(void)
 	return (2);
 }
 
+/*
+** Shows a bad line with its invisible characters, like "sa\r" or "sa ".
+*/
+static void	print_bad_line(const char *text, int line)
+{
+	const char	*s;
+	int			len;
+	int			i;
+
+	s = line_at(text, line, &len);
+	fprintf(stderr, "Error: line %d is not a push_swap operation: \"", line);
+	i = -1;
+	while (++i < len && i < 40)
+	{
+		if (s[i] == '\r')
+			fprintf(stderr, "\\r");
+		else if (s[i] == '\t')
+			fprintf(stderr, "\\t");
+		else
+			fputc(s[i], stderr);
+	}
+	fprintf(stderr, "\"\n(one operation per line, nothing else)\n");
+}
+
 static int	load_ops(t_ops *ops)
 {
 	char	*text;
@@ -40,10 +64,11 @@ static int	load_ops(t_ops *ops)
 	if (!text)
 		return (0);
 	bad = parse_ops(text, ops);
-	free(text);
 	if (bad > 0)
-		fprintf(stderr, "Error: operation #%d is not a push_swap operation\n",
-			bad);
+		print_bad_line(text, bad);
+	else if (bad < 0)
+		fprintf(stderr, "Error: out of memory\n");
+	free(text);
 	return (bad == 0);
 }
 
