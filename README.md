@@ -3,7 +3,9 @@
 Un checker pour ton `push_swap` de 42, écrit en C.
 Il ne dit pas juste OK ou KO : il montre **où** ton programme gaspille des coups, et rejoue le tri dans une fenêtre.
 
-![viewer](docs/screenshot.png)
+![Un tri de 100 nombres rejoué par push_swap doctor. Les marques roses en bas sont les coups gaspillés.](docs/demo.gif)
+
+⭐ **Si l'outil t'aide, laisse une étoile au repo : ça aide d'autres étudiants de 42 à le trouver.**
 
 ## Sommaire
 
@@ -184,3 +186,7 @@ VALGRIND=1 make test    # pareil, avec vérification des fuites
 ```
 
 Le code respecte la Norme de 42 (norminette OK).
+
+---
+
+Une idée, un bug ? Ouvre une [issue](https://github.com/6microbe/push_swap_doctor/issues). Et si push_swap doctor t'a fait gagner des points, une ⭐ fait plaisir.
