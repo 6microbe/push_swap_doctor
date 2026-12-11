@@ -1,0 +1,70 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   viz.h                                              :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: 6microbe <6microbe@learner.42.tech>        +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/11 15:20:00 by 6microbe          #+#    #+#             */
+/*   Updated: 2026/12/11 15:20:00 by 6microbe         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#ifndef VIZ_H
+# define VIZ_H
+
+# include "ps_doctor.h"
+
+# define WIN_W 1280
+# define WIN_H 800
+# define TOP 70
+# define AREA_H 620
+# define HALF_W 620
+# define LINE_Y 720
+# define BG 0x101014
+# define C_TEXT 0xE6E6E6
+# define C_DIM 0x8A8A96
+# define C_WASTE 0xFF4FA3
+# define C_DONE 0x4FD18B
+# define K_ESC 65307
+# define K_SPACE 32
+# define K_LEFT 65361
+# define K_UP 65362
+# define K_RIGHT 65363
+# define K_DOWN 65364
+# define K_HOME 65360
+# define K_END 65367
+# define MAX_SPEED 14
+
+typedef struct s_viz
+{
+	void			*mlx;
+	void			*win;
+	void			*img;
+	char			*addr;
+	int				bpp;
+	int				line;
+	const int		*ranks;
+	int				n;
+	const t_ops		*ops;
+	const t_report	*r;
+	char			*wasted;
+	t_ps			ps;
+	int				index;
+	int				playing;
+	int				speed;
+	long			last_ms;
+}	t_viz;
+
+void	put_pixel(t_viz *v, int x, int y, int color);
+void	fill_rect(t_viz *v, int *box, int color);
+void	render(t_viz *v);
+void	draw_hud(t_viz *v);
+int		seek(t_viz *v, int target);
+int		on_key(int key, t_viz *v);
+int		on_close(t_viz *v);
+int		on_loop(t_viz *v);
+long	clock_ms(void);
+int		ops_per_second(int speed);
+
+#endif
