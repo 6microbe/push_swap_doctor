@@ -30,6 +30,16 @@ static void	mark_wasted(t_viz *v)
 	}
 }
 
+/*
+** The window manager wipes the window when it is resized, maximized or
+** hidden: draw it again each time.
+*/
+static int	on_expose(t_viz *v)
+{
+	render(v);
+	return (0);
+}
+
 static void	viz_free(t_viz *v)
 {
 	if (v->img)
@@ -89,6 +99,8 @@ int	viz_open(const int *ranks, int n, const t_ops *ops, const t_report *r)
 	render(&v);
 	mlx_hook(v.win, 2, 1L << 0, on_key, &v);
 	mlx_hook(v.win, 17, 0, on_close, &v);
+	mlx_hook(v.win, 12, 1L << 15, on_expose, &v);
+	mlx_hook(v.win, 22, 1L << 17, on_expose, &v);
 	mlx_loop_hook(v.mlx, on_loop, &v);
 	mlx_loop(v.mlx);
 	viz_free(&v);
