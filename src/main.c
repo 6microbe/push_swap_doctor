@@ -87,7 +87,7 @@ static int	check(int *values, int n, int window)
 	{
 		print_report(ranks, n, &ops, &r);
 		code = !r.sorted;
-		if (window)
+		if (window && (r.sorted || ops.count))
 			viz_open(ranks, n, &ops, &r);
 	}
 	free(ranks);
