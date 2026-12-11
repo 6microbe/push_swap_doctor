@@ -16,7 +16,7 @@ X11_SYS		= $(X11_PROG) | $(CC) -x c - -o /dev/null -lXext -lX11 \
 			  >/dev/null 2>&1 && echo system
 X11_OWN		= $(X11_PROG) | $(CC) -I$(X11_DIR) -x c - -o /dev/null \
 			  -l:libXext.so.6 -l:libX11.so.6 >/dev/null 2>&1 && echo bundled
-WINDOW		?= $(shell $(X11_SYS) || $(X11_OWN))
+X11_MODE	:= $(shell ($(X11_SYS)) || ($(X11_OWN)))
 
 SRC			= src/main.c \
 			  src/core/stack.c src/core/apply.c src/core/ops_list.c \
@@ -31,24 +31,26 @@ SRC			= src/main.c \
 			  src/batch/inputs.c src/batch/summary.c src/batch/worst.c \
 			  src/batch/config.c
 
-ifeq ($(WINDOW),system)
+ifeq ($(X11_MODE),system)
 LIBS		= -L$(MLX_DIR) -lmlx -lXext -lX11 -lm
 MLX_MAKE	= $(MAKE) -C $(MLX_DIR)
-else ifeq ($(WINDOW),bundled)
+else ifeq ($(X11_MODE),bundled)
 INC			+= -I$(X11_DIR)
 LIBS		= -L$(MLX_DIR) -lmlx -l:libXext.so.6 -l:libX11.so.6 -lm
 MLX_MAKE	= $(MAKE) -C $(MLX_DIR) -f Makefile.mk CC=$(CC) \
 			  INC=$(CURDIR)/$(X11_DIR)
+else
+X11_MODE	:= none
 endif
 
-ifneq ($(WINDOW),)
-SRC			+= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
-			  src/viz/control.c src/viz/keys.c
-DEPS		= $(MLX)
-else
+ifeq ($(X11_MODE),none)
 SRC			+= src/viz_none/viz_none.c
 LIBS		=
 DEPS		=
+else
+SRC			+= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
+			  src/viz/control.c src/viz/keys.c
+DEPS		= $(MLX)
 endif
 
 OBJ			= $(SRC:src/%.c=obj/%.o)
@@ -57,9 +59,9 @@ all: $(NAME)
 
 $(NAME): $(DEPS) $(OBJ)
 	$(CC) $(CFLAGS) $(OBJ) $(LIBS) -o $(NAME)
-ifeq ($(WINDOW),bundled)
+ifeq ($(X11_MODE),bundled)
 	@echo "Note: no X11 headers on this machine, built the window with x11/include."
-else ifeq ($(WINDOW),)
+else ifeq ($(X11_MODE),none)
 	@echo "Note: no X11 libraries found, built without the window (-n mode only)."
 endif
 
