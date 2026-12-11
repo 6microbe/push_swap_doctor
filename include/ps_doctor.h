@@ -14,6 +14,7 @@
 # define PS_DOCTOR_H
 
 # include <stdlib.h>
+# include <sys/types.h>
 
 # define OP_COUNT 11
 # define MAX_PASSES 10
@@ -21,7 +22,7 @@
 # define SPOT_MOVES 1
 # define SPOT_PAIR 2
 # define SPOT_EMPTY 3
-# define TIMEOUT_MS 10000
+# define TIMEOUT_S 10
 # define SHOWN_RUNS 10
 # define WORST_FILE "ps_worst.txt"
 
@@ -92,6 +93,7 @@ typedef struct s_report
 	t_ops	best;
 	t_spot	*spots;
 	int		nspots;
+	int		spots_cap;
 	int		saved;
 	int		sorted;
 }	t_report;
@@ -110,6 +112,7 @@ typedef struct s_seg
 typedef struct s_exec
 {
 	char	*text;
+	char	*err;
 	int		exit_code;
 	int		signal;
 	int		timed_out;
@@ -150,6 +153,7 @@ int			parse_numbers(int argc, char **argv, int **out);
 int			parse_ops(const char *text, t_ops *ops);
 char		*read_all(int fd);
 int			op_from_word(const char *word, int len);
+const char	*line_at(const char *text, int line, int *len);
 const char	*op_name(int op);
 
 /* core */
@@ -194,7 +198,10 @@ int			append(t_ops *buf, const char *data, long len);
 int			next_order(int *v, int n);
 int			count_orders(int n);
 void		print_problem(const t_run *run);
-char		*read_output(int fd, int *timed_out);
+void		collect_output(pid_t pid, int *fds, t_exec *ex);
+char		*buf_text(t_ops *buf);
+int			parse_count(const char *s, int *out);
+int			timeout_s(void);
 int			run_all(t_batch *b);
 int			run_program(const char *path, const int *values, int n,
 				t_exec *ex);
