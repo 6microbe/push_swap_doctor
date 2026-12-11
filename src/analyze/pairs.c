@@ -10,6 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <string.h>
 #include "ps_doctor.h"
 
 static int	undo_each_other(int op, int last)
@@ -47,19 +48,21 @@ int	remove_push_pairs(t_pass *p)
 int	add_spot(t_report *r, int index, int saved, int kind)
 {
 	t_spot	*bigger;
-	int		i;
 
-	bigger = malloc(sizeof(t_spot) * (r->nspots + 1));
-	if (!bigger)
-		return (0);
-	i = -1;
-	while (++i < r->nspots)
-		bigger[i] = r->spots[i];
-	bigger[i].index = index;
-	bigger[i].saved = saved;
-	bigger[i].kind = kind;
-	free(r->spots);
-	r->spots = bigger;
+	if (r->nspots == r->spots_cap)
+	{
+		bigger = malloc(sizeof(t_spot) * (r->spots_cap * 2 + 16));
+		if (!bigger)
+			return (0);
+		if (r->nspots)
+			memcpy(bigger, r->spots, sizeof(t_spot) * r->nspots);
+		free(r->spots);
+		r->spots = bigger;
+		r->spots_cap = r->spots_cap * 2 + 16;
+	}
+	r->spots[r->nspots].index = index;
+	r->spots[r->nspots].saved = saved;
+	r->spots[r->nspots].kind = kind;
 	r->nspots++;
 	return (1);
 }
@@ -70,4 +73,5 @@ void	report_free(t_report *r)
 	free(r->spots);
 	r->spots = NULL;
 	r->nspots = 0;
+	r->spots_cap = 0;
 }

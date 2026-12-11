@@ -65,7 +65,8 @@ static int	finish(const int *ranks, int n, const t_ops *ops, t_report *r)
 			return (0);
 	}
 	r->saved = ops->count - r->best.count;
-	qsort(r->spots, r->nspots, sizeof(t_spot), cmp_spot);
+	if (r->nspots > 1)
+		qsort(r->spots, r->nspots, sizeof(t_spot), cmp_spot);
 	if (!final_state(ranks, n, ops, &end))
 		return (0);
 	r->sorted = is_sorted(&end);
