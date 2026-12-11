@@ -1,6 +1,8 @@
 NAME		= ps_doctor
 CC			= cc
-CFLAGS		= -Wall -Wextra -Werror
+# gnu17: MiniLibX declares its callbacks as int (*)(), which C23 (the default
+# of GCC 15) reads as int (*)(void).
+CFLAGS		= -Wall -Wextra -Werror -std=gnu17
 MLX_DIR		= mlx
 MLX_URL		= https://github.com/42Paris/minilibx-linux.git
 MLX			= $(MLX_DIR)/libmlx.a
@@ -33,12 +35,11 @@ SRC			= src/main.c \
 
 ifeq ($(X11_MODE),system)
 LIBS		= -L$(MLX_DIR) -lmlx -lXext -lX11 -lm
-MLX_MAKE	= $(MAKE) -C $(MLX_DIR)
+MLX_INC		= /usr/include
 else ifeq ($(X11_MODE),bundled)
 INC			+= -I$(X11_DIR)
 LIBS		= -L$(MLX_DIR) -lmlx -l:libXext.so.6 -l:libX11.so.6 -lm
-MLX_MAKE	= $(MAKE) -C $(MLX_DIR) -f Makefile.mk CC=$(CC) \
-			  INC=$(CURDIR)/$(X11_DIR)
+MLX_INC		= $(CURDIR)/$(X11_DIR)
 else
 X11_MODE	:= none
 endif
@@ -52,6 +53,10 @@ SRC			+= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
 			  src/viz/control.c src/viz/keys.c
 DEPS		= $(MLX)
 endif
+
+# Only the library is built (not the MiniLibX tests, which need libbsd).
+MLX_MAKE	= $(MAKE) -C $(MLX_DIR) -f Makefile.mk CC="$(CC) -std=gnu17" \
+			  INC=$(MLX_INC)
 
 OBJ			= $(SRC:src/%.c=obj/%.o)
 
