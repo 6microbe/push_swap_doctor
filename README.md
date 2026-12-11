@@ -1,53 +1,53 @@
 # push_swap doctor
 
-A checker for your 42 `push_swap`, written in C. It doesn't just say OK or KO: it shows **where** your program wastes moves, and lets you watch the sort in a MiniLibX window.
+Un checker pour ton `push_swap` de 42, écrit en C. Il ne dit pas juste OK ou KO : il montre **où** ton programme gaspille des coups, et te laisse regarder le tri dans une fenêtre MiniLibX.
 
 ![viewer](docs/screenshot.png)
 
-## Build
+## Compiler
 
 ```sh
-make        # clones minilibx-linux into mlx/ the first time
+make        # clone minilibx-linux dans mlx/ la première fois
 ```
 
-You need Linux with X11 (`libx11-dev libxext-dev libbsd-dev`), like the 42 machines.
+Il faut Linux avec X11 (`libx11-dev libxext-dev libbsd-dev`), comme sur les machines de 42.
 
-## Check one run
+## Vérifier un run
 
 ```sh
 ARG="4 67 3 87 23"; ./push_swap $ARG | ./ps_doctor $ARG
 ```
 
-You get:
+Tu obtiens :
 
-- whether A is sorted and B is empty (and if not, where it goes wrong)
-- the operation count and the usual grade (3, 5, 100 and 500 numbers)
-- **wasted moves**: `ra` then `rra`, rotations taken the long way, `ra` + `rb` that could be `rr`, `pb` right before `pa`, moves on an empty stack
-- the grade you would get without them
+- si A est trié et B vide (et sinon, où ça coince)
+- le nombre d'opérations et la note habituelle (3, 5, 100 et 500 nombres)
+- **les coups gaspillés** : `ra` puis `rra`, des rotations prises dans le mauvais sens, `ra` + `rb` qui pourraient être `rr`, `pb` juste avant `pa`, des coups sur une pile vide
+- la note que tu aurais sans eux
 
-Then a window replays the run. Pink marks on the timeline are the wasted moves.
+Ensuite une fenêtre rejoue le run. Les marques roses sur la timeline sont les coups gaspillés.
 
-| Key | Action |
+| Touche | Action |
 | --- | --- |
-| `space` | play / pause |
-| `←` `→` | one step back / forward |
-| `↑` `↓` | faster / slower |
-| `home` `end` | jump to start / end |
-| `esc` | quit |
+| `espace` | lecture / pause |
+| `←` `→` | un pas en arrière / en avant |
+| `↑` `↓` | plus vite / moins vite |
+| `début` `fin` | aller au début / à la fin |
+| `échap` | quitter |
 
-Add `-n` to skip the window (`./ps_doctor -n $ARG`).
+Ajoute `-n` pour ne pas ouvrir la fenêtre (`./ps_doctor -n $ARG`).
 
-Exit code: `0` sorted, `1` not sorted or bad output, `2` bad numbers.
+Code de sortie : `0` trié, `1` pas trié ou sortie invalide, `2` nombres invalides.
 
-## Test many runs, like the evaluation
+## Tester plein de runs, comme à la correction
 
 ```sh
-./ps_doctor --batch ./push_swap 100        # 100 random runs of 100 numbers
-./ps_doctor --batch ./push_swap 500 20     # 20 runs of 500 numbers
-./ps_doctor --batch ./push_swap 5          # every order of 5 numbers (120 runs)
+./ps_doctor --batch ./push_swap 100        # 100 runs au hasard de 100 nombres
+./ps_doctor --batch ./push_swap 500 20     # 20 runs de 500 nombres
+./ps_doctor --batch ./push_swap 5          # tous les ordres de 5 nombres (120 runs)
 ```
 
-It runs your program on each input and reports runs that print `Error`, crash, hang (10 s), leave numbers in B or end unsorted. You get the grade spread, the worst runs with their arguments, and the worst one is saved in `ps_worst.txt` so you can watch it:
+Il lance ton programme sur chaque entrée et signale les runs qui affichent `Error`, qui crashent, qui bloquent (10 s), qui laissent des nombres dans B ou qui finissent pas triés. Tu as la répartition des notes, les pires runs avec leurs arguments, et le pire est sauvé dans `ps_worst.txt` pour que tu puisses le regarder :
 
 ```sh
 ARG="$(cat ps_worst.txt)"; ./push_swap $ARG | ./ps_doctor $ARG
@@ -57,7 +57,7 @@ ARG="$(cat ps_worst.txt)"; ./push_swap $ARG | ./ps_doctor $ARG
 
 ```sh
 make test               # 21 tests
-VALGRIND=1 make test    # same, plus leak check
+VALGRIND=1 make test    # pareil, avec vérification des fuites
 ```
 
-The code follows the 42 Norm (norminette OK).
+Le code respecte la Norme de 42 (norminette OK).
