@@ -61,5 +61,3 @@ VALGRIND=1 make test    # same, plus leak check
 ```
 
 The code follows the 42 Norm (norminette OK).
-
-Web version: https://6microbe.github.io/push_swap-visualizer/
