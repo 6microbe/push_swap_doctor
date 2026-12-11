@@ -18,6 +18,7 @@ SRC			= src/main.c \
 			  src/batch/batch.c src/batch/batch_run.c src/batch/buffer.c \
 			  src/batch/eval.c src/batch/exec.c src/batch/exec_read.c \
 			  src/batch/inputs.c src/batch/summary.c src/batch/worst.c \
+			  src/batch/config.c \
 			  src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
 			  src/viz/control.c src/viz/keys.c
 OBJ			= $(SRC:src/%.c=obj/%.o)

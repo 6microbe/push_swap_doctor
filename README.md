@@ -35,6 +35,8 @@ Ensuite une fenêtre rejoue le run. Les marques roses sur la timeline sont les c
 | `début` `fin` | aller au début / à la fin |
 | `échap` | quitter |
 
+La sortie est lue comme le checker : une opération par ligne, rien d'autre. Un espace en trop, une ligne vide ou un `\r` donnent une erreur avec le numéro de la ligne.
+
 Ajoute `-n` pour ne pas ouvrir la fenêtre (`./ps_doctor -n $ARG`).
 
 Code de sortie : `0` trié, `1` pas trié ou sortie invalide, `2` nombres invalides.
@@ -42,7 +44,7 @@ Code de sortie : `0` trié, `1` pas trié ou sortie invalide, `2` nombres invali
 ## Tester plein de runs, comme à la correction
 
 ```sh
-./ps_doctor --batch ./push_swap 100        # 100 runs au hasard de 100 nombres
+./ps_doctor --batch ./push_swap 100        # 50 runs au hasard de 100 nombres (par défaut)
 ./ps_doctor --batch ./push_swap 500 20     # 20 runs de 500 nombres
 ./ps_doctor --batch ./push_swap 5          # tous les ordres de 5 nombres (120 runs)
 ```
@@ -53,10 +55,14 @@ Il lance ton programme sur chaque entrée et signale les runs qui affichent `Err
 ARG="$(cat ps_worst.txt)"; ./push_swap $ARG | ./ps_doctor $ARG
 ```
 
+- Les nombres sont tirés sur tout l'intervalle des int : un `a - b` qui déborde se voit tout de suite.
+- Seule la sortie standard est lue comme des opérations : tu peux garder des messages de debug sur la sortie d'erreur.
+- Pour changer la limite de temps : `PS_DOCTOR_TIMEOUT=30 ./ps_doctor --batch ./push_swap 500`.
+
 ## Tests
 
 ```sh
-make test               # 21 tests
+make test               # 37 tests
 VALGRIND=1 make test    # pareil, avec vérification des fuites
 ```
 
