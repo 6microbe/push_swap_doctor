@@ -10,17 +10,18 @@
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il montre où tu gaspilles des coups, combien il faut en couper pour 5/5, repère les crashs et les fuites, et rejoue ton tri dans une fenêtre.
 
-<p align="center"><img src="docs/demo.gif" width="720" alt="Un tri de 100 nombres rejoué par push_swap doctor. Les marques roses en bas sont les coups gaspillés."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/demo.gif" width="720" alt="Un tri de 100 nombres rejoué par push_swap doctor. Les marques roses en bas sont les coups gaspillés."></p>
 
 ## Démarrer
 
 ```sh
-git clone https://github.com/6microbe/push_swap_doctor.git   # à côté de ton projet
-cd push_swap_doctor && make
-./ps_doctor ../push_swap 4 67 3 87 23
+make -C push_swap                                                     # 1. compile ton projet
+git clone --depth 1 https://github.com/6microbe/push_swap_doctor.git  # 2. à côté, sans l'historique
+cd push_swap_doctor && make                                           # 3. compile l'outil
+./ps_doctor ../push_swap 4 67 3 87 23                                 # 4. lance-le d'ici
 ```
 
-Remplace `../push_swap` par le dossier de ton projet, quel que soit son nom. Il faut juste `cc`, `make` et `git`, sans sudo.
+Lance ces commandes depuis le dossier qui contient ton projet. Remplace `push_swap` par le nom de ton dossier s'il est différent. ps_doctor ne compile pas ton projet : après chaque modif, refais `make -C ../push_swap`. Il faut juste `cc`, `make` et `git`, sans sudo.
 
 ## Ce qu'il affiche
 

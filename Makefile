@@ -54,10 +54,15 @@ endif
 
 # MiniLibX is downloaded once, at a fixed version. Without network, no window.
 ifneq ($(filter system bundled,$(X11_MODE)),)
+# Only that commit, without history, and without what the build does not
+# use (.git, test, man): less space taken on the student's session.
 MLX_READY	:= $(shell [ -f $(MLX_DIR)/Makefile.mk ] || { rm -rf $(MLX_DIR); \
-			  git clone -q $(MLX_URL) $(MLX_DIR) >/dev/null 2>&1 \
+			  git init -q $(MLX_DIR) >/dev/null 2>&1 \
+			  && git -C $(MLX_DIR) fetch -q --depth 1 $(MLX_URL) \
+			  $(MLX_COMMIT) >/dev/null 2>&1 \
 			  && git -C $(MLX_DIR) -c advice.detachedHead=false \
-			  checkout -q $(MLX_COMMIT) >/dev/null 2>&1; }; \
+			  checkout -q FETCH_HEAD >/dev/null 2>&1; \
+			  rm -rf $(MLX_DIR)/.git $(MLX_DIR)/test $(MLX_DIR)/man; }; \
 			  [ -f $(MLX_DIR)/Makefile.mk ] && echo yes)
 ifneq ($(MLX_READY),yes)
 X11_MODE	:= none
