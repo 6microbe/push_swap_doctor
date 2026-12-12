@@ -35,6 +35,9 @@
 # define K_HOME 65360
 # define K_END 65367
 # define MAX_SPEED 14
+# define LABEL_MAX 44
+# define CHAR_W 6
+# define C_BIT 0xFFD84A
 
 typedef struct s_viz
 {
@@ -54,6 +57,9 @@ typedef struct s_viz
 	int				playing;
 	int				speed;
 	long			last_ms;
+	int				radix;
+	int				bits;
+	int				bit;
 }	t_viz;
 
 void	put_pixel(t_viz *v, int x, int y, int color);
@@ -65,6 +71,8 @@ int		on_key(int key, t_viz *v);
 int		on_close(t_viz *v);
 int		on_loop(t_viz *v);
 long	clock_ms(void);
+void	draw_labels(t_viz *v, int text);
+int		radix_bit(t_viz *v);
 int		ops_per_second(int speed);
 
 #endif

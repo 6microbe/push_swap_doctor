@@ -50,6 +50,9 @@ void	print_hint(int problem)
 	else if (problem == P_TIMEOUT)
 		out("            a loop never ends: check the stop condition of\n"
 			"            your loops (PS_DOCTOR_TIMEOUT=30 if it is slow)\n");
+	else if (problem == P_ERROR && options()->count)
+		out("            does your push_swap know%s? These options\n"
+			"            are in the new subject only\n", flags_text());
 	else if (problem == P_ERROR)
 		out("            your push_swap finds these numbers invalid:\n"
 			"            check how it reads them (signs, big ints, spaces)\n");

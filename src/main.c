@@ -25,7 +25,9 @@ static int	usage(int code)
 		"  ./ps_doctor --batch ../push_swap/push_swap <size> [runs]\n"
 		"      many random runs, like the evaluation\n"
 		"  ./ps_doctor --eval ../push_swap/push_swap\n"
-		"      error handling and leaks, like the evaluation\n");
+		"      error handling and leaks, like the evaluation\n"
+		"Give your project folder instead of push_swap if you like.\n"
+		"--simple --medium --complex --adaptive --bench go to push_swap.\n");
 	return (code);
 }
 
@@ -82,6 +84,7 @@ int	main(int argc, char **argv)
 	int	program;
 	int	code;
 
+	argc = take_flags(argc, argv);
 	if (argc >= 2 && !strcmp(argv[1], "--batch"))
 		return (batch_main(argc - 2, argv + 2));
 	if (argc >= 2 && !strcmp(argv[1], "--eval"))

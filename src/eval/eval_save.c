@@ -40,12 +40,13 @@ static int	save_case(char **av)
 }
 
 /*
-** How to replay a failed case. Generated numbers go in EVAL_FILE.
+** How to replay a failed case. Generated numbers go in EVAL_FILE, after
+** the push_swap options: the file alone replays the same run.
 */
 void	print_see(const t_case *c, char **av, int leaks)
 {
 	const char	*args;
-	const char	*sep;
+	const char	*flags;
 	int			saved;
 
 	args = c->args;
@@ -54,18 +55,18 @@ void	print_see(const t_case *c, char **av, int leaks)
 	saved = 0;
 	if (!args)
 		saved = save_case(av);
+	flags = flags_text();
+	if (saved > 0)
+		flags = "";
 	if (saved > 0)
 		args = "$(cat " EVAL_FILE ")";
-	sep = " ";
-	if (args && !*args)
-		sep = "";
 	if (saved < 0)
 		out("      could not write " EVAL_FILE " here (no write access?)\n");
 	else if (!args)
 		out("      numbers not saved: only the first failure is saved\n");
 	else if (leaks)
 		out("      see: valgrind --leak-check=full --show-leak-kinds=all "
-			"%s%s%s\n", av[0], sep, args);
+			"%s%s%s%s\n", av[0], flags, &" "[!*args], args);
 	else if (!c->args && c->count)
 		out("      see: ./ps_doctor %s %s\n", av[0], args);
 }

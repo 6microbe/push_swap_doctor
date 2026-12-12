@@ -121,19 +121,19 @@ int	check_program(const char *path, int *values, int n, int window)
 	t_run	run;
 	int		code;
 
-	if (is_folder(path) || access(path, X_OK) != 0)
-	{
-		fprintf(stderr, "Error: cannot run %s: give the program itself, "
-			"built with make, like ../push_swap/push_swap\n", path);
+	path = find_program(path);
+	if (!path)
 		return (2);
-	}
 	memset(&run, 0, sizeof(run));
 	if (!run_program(path, values, n, &ex))
 		ex.text = NULL;
 	if (exec_problem(&run, &ex))
 		code = print_failure(&run, n);
 	else
+	{
+		find_strategy(path, values, n, &ex);
 		code = report_text(values, n, ex.text, window);
+	}
 	free(ex.text);
 	free(ex.err);
 	return (code);

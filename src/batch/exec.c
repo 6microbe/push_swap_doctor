@@ -102,7 +102,6 @@ int	run_program(const char *path, const int *values, int n, t_exec *ex)
 	if (!av)
 		return (0);
 	ok = run_args(path, av, ex);
-	free(av[1]);
 	free(av);
 	return (ok);
 }

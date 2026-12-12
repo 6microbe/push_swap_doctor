@@ -79,6 +79,7 @@ void	print_report(const int *ranks, int n, const t_ops *ops,
 	out("\n" PINK "push_swap doctor" RESET "\n\n");
 	out("Numbers     %d\nOperations  %d\n", n, ops->count);
 	print_mix(ops);
+	print_strategy();
 	out("Result      ");
 	if (r->sorted)
 		out(GREEN "OK" RESET ", sorted\n");

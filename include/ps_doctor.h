@@ -30,6 +30,7 @@
 # define MODE_PIPE 2
 # define MAX_OUTPUT 67108864
 # define NUL_MARK 1
+# define MAX_FLAGS 8
 
 enum e_status
 {
@@ -81,6 +82,15 @@ typedef struct s_case
 	int			count;
 	int			expect;
 }	t_case;
+
+typedef struct s_opts
+{
+	char	*flags[MAX_FLAGS];
+	int		count;
+	int		bench;
+	char	strategy[64];
+	char	disorder[24];
+}	t_opts;
 
 typedef struct s_stack
 {
@@ -172,6 +182,15 @@ typedef struct s_pass
 	t_report	*r;
 }	t_pass;
 
+/* options */
+t_opts		*options(void);
+int			take_flags(int argc, char **argv);
+const char	*flags_text(void);
+int			put_flags(char **av, int copy);
+void		find_strategy(const char *path, const int *values, int n,
+				const t_exec *ex);
+void		print_strategy(void);
+
 /* parse */
 int			parse_numbers(int argc, char **argv, int **out);
 int			parse_int(const char **s, int *out);
@@ -224,6 +243,7 @@ void		print_mix(const t_ops *ops);
 void		count_ops(const t_ops *ops, int *counts);
 void		print_advice(int n, const t_ops *ops, const t_report *r);
 void		print_target(int n, int count);
+int			looks_like_radix(int n, const t_ops *ops);
 void		print_report(const int *ranks, int n, const t_ops *ops,
 				const t_report *r);
 void		print_unsorted(const t_ps *ps);
@@ -242,6 +262,7 @@ int			exec_problem(t_run *run, const t_exec *ex);
 char		**build_argv(const char *path, const int *values, int n);
 char		*find_in_path(const char *name);
 int			is_folder(const char *path);
+const char	*find_program(const char *arg);
 void		collect_output(pid_t pid, int *fds, t_exec *ex);
 char		*buf_text(t_ops *buf);
 int			parse_count(const char *s, int *out);

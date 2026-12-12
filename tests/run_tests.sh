@@ -51,10 +51,10 @@ run() {
 	fi
 }
 
-# evalcheck NAME CODE PATTERN BUG: --eval on the fake push_swap
+# evalcheck NAME CODE PATTERN BUG [OPTIONS]: --eval on the fake push_swap
 evalcheck() {
-	name=$1; code=$2; pattern=$3; bug=$4
-	out=$(PS_BUG=$bug PS_DOCTOR_TIMEOUT=5 $VG ./ps_doctor --eval ./tests/push_swap 2>&1)
+	name=$1; code=$2; pattern=$3; bug=$4; shift 4
+	out=$(PS_BUG=$bug PS_DOCTOR_TIMEOUT=5 $VG ./ps_doctor --eval ./tests/push_swap "$@" 2>&1)
 	got=$?
 	if [ "$got" = "$code" ] && printf "%s" "$out" | grep -q -- "$pattern"; then
 		ok "$name"
@@ -65,7 +65,7 @@ evalcheck() {
 
 cc -O2 -fwrapv -w -o tests/push_swap tests/fake_push_swap.c || exit 1
 cc -Wall -Wextra -Werror -Iinclude tests/fuzz.c src/core/*.c src/parse/*.c \
-	src/batch/config.c \
+	src/batch/config.c src/batch/args.c \
 	src/analyze/*.c -o tests/fuzz || exit 1
 
 echo "check mode"
@@ -105,7 +105,7 @@ run "endless loop"                 1 "no end after 1"  hang     3 1 2
 run "Error on a valid input"       1 "printed Error"   error    3 1 2
 run "endless output"               1 "more than 64 MB" spam     3 1 2
 run "advice on a slow algorithm"   0 "algorithm itself" ""     $(awk 'BEGIN { srand(7); for (i = 1; i <= 100; i++) printf "%d ", int(rand() * 1000000) * 100 + i }')
-out=$(./ps_doctor -n ../ 1 2 2>&1); [ $? = 2 ] && printf "%s" "$out" | grep -q "program itself" && ok "folder instead of push_swap" || ko "folder instead of push_swap"
+out=$(./ps_doctor -n ../ 1 2 2>&1); [ $? = 2 ] && printf "%s" "$out" | grep -q "no push_swap in" && ok "folder instead of push_swap" || ko "folder instead of push_swap"
 
 echo "batch mode"
 batch "good program, 3 numbers"   0 "120 runs\|6 runs" ""      3
@@ -122,7 +122,7 @@ batch "debug text on stderr"      0 "Failed *.*0"    stderr  3
 batch "reads stdin"               0 "Failed *.*0"    stdin   3
 batch "endless output"            1 "more than 64"   spam    3
 out=$(./ps_doctor --batch ./nope 3 2>&1); [ $? = 2 ] && ok "missing program" || ko "missing program"
-out=$(./ps_doctor --batch ./tests 3 2>&1); [ $? = 2 ] && printf "%s" "$out" | grep -q "folder" && ok "folder instead of push_swap" || ko "folder instead of push_swap"
+out=$(./ps_doctor --batch ./include 3 2>&1); [ $? = 2 ] && printf "%s" "$out" | grep -q "no push_swap in" && ok "folder instead of push_swap" || ko "folder instead of push_swap"
 
 echo "eval mode"
 evalcheck "good program"                0 "All good"             ""
@@ -143,6 +143,23 @@ for args in "0" "abc" "100x" "1001" "100 0" "100 5 7"; do
 	[ $? = 2 ] && ok "bad arguments: $args" || ko "bad arguments: $args"
 done
 rm -f ps_worst.txt
+
+echo "push_swap options (new subject) and project folder"
+out=$($VG ./ps_doctor -n ./tests 3 1 2 2>&1); [ $? = 0 ] && printf "%s" "$out" | grep -q "OK, sorted" && ok "project folder instead of push_swap" || ko "project folder instead of push_swap"
+out=$($VG ./ps_doctor -n ./tests/ 3 1 2 2>&1); [ $? = 0 ] && printf "%s" "$out" | grep -q "OK, sorted" && ok "project folder with a /" || ko "project folder with a /"
+run "option goes to push_swap"     0 "Strategy    complex"   flags --complex 3 1 2
+run "option after the numbers"     0 "Strategy    simple"    flags 3 1 2 --simple
+run "strategy read with --bench"   0 "Adaptive / O(n^2)"     flags 3 1 2
+run "disorder shown"               0 "disorder 42.00%"       flags 3 1 2
+run "old push_swap refuses option" 1 "new subject only"      ""    --complex 3 1 2
+out=$($VG ./ps_doctor -n ./tests/push_swap 3 1 2 2>&1); [ $? = 0 ] && ! printf "%s" "$out" | grep -q "Strategy" && ok "old push_swap: no strategy line" || ko "old push_swap: no strategy line"
+expect "option in a pipe"           0 "--complex (asked)"     "sa\n" --complex 2 1
+batch "option in batch"             0 "--simple (asked)"      flags --simple 3
+batch "worst run keeps the option"  0 'push_swap --simple $(cat' flags --simple 3
+evalcheck "option in eval"          0 "All good"              flags --complex
+evalcheck "eval: --bench may use stderr" 0 "All good"         flags --bench
+evalcheck "eval: option unknown"    1 "printed Error"         ""    --complex
+rm -f ps_worst.txt ps_eval_fail.txt
 
 echo "analyzer fuzz (rewrite must end in the same state and never be longer)"
 res=$(awk -v SEED=42 -v COUNT=3000 -f tests/gen_cases.awk | ./tests/fuzz \

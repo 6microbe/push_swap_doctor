@@ -87,8 +87,12 @@ static int	run_cases(const char *path, const char *valgrind)
 	return (failed);
 }
 
-static int	print_end(int failed)
+static int	print_end(int failed, int has_valgrind)
 {
+	if (!has_valgrind)
+		out("  " DIM "valgrind not found: leaks not checked (Fedora: "
+			"sudo dnf install valgrind,\n  Ubuntu: sudo apt install "
+			"valgrind)" RESET "\n");
 	if (failed)
 		out("\n" RED "%d problem(s)" RESET ": each one can fail the "
 			"evaluation.\n\n", failed);
@@ -103,27 +107,28 @@ static int	print_end(int failed)
 */
 int	eval_main(int argc, char **argv)
 {
-	char	*valgrind;
-	int		failed;
+	const char	*path;
+	char		*valgrind;
+	int			failed;
 
-	if (argc != 1 || is_folder(argv[0]) || access(argv[0], X_OK) != 0)
+	if (argc != 1)
 	{
 		fprintf(stderr, "Usage: ./ps_doctor --eval ../push_swap/push_swap\n"
-			"(push_swap itself, built with make)\n");
+			"(push_swap itself, built with make, or its folder)\n");
 		return (2);
 	}
+	path = find_program(argv[0]);
+	if (!path)
+		return (2);
 	out("\n" PINK "push_swap doctor: evaluation checks" RESET "\n\n"
 		"Errors and special inputs\n");
-	failed = run_cases(argv[0], NULL);
+	failed = run_cases(path, NULL);
 	out("\nLeaks and memory errors (valgrind)\n");
 	valgrind = find_in_path("valgrind");
 	unsetenv("DEBUGINFOD_URLS");
-	if (valgrind)
-		failed += run_cases(argv[0], valgrind);
-	else
-		out("  " DIM "valgrind not found: leaks not checked (Fedora: "
-			"sudo dnf install valgrind,\n  Ubuntu: sudo apt install "
-			"valgrind)" RESET "\n");
+	if (!valgrind)
+		return (print_end(failed, 0));
+	failed += run_cases(path, valgrind);
 	free(valgrind);
-	return (print_end(failed));
+	return (print_end(failed, 1));
 }

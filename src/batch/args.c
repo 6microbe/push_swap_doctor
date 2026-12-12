@@ -20,29 +20,30 @@
 ** av for execve: path, then each number as its own argument.
 ** All the numbers live in one block, av[1]: free(av[1]) then free(av).
 */
+/*
+** argv of push_swap: its options first, then the numbers. One block,
+** freed with a single free().
+*/
 char	**build_argv(const char *path, const int *values, int n)
 {
 	char	**av;
 	char	*text;
+	int		f;
 	int		i;
 
-	av = malloc(sizeof(char *) * (n + 2));
-	text = malloc(12 * (n + 1));
-	if (!av || !text)
-	{
-		free(av);
-		free(text);
+	av = malloc(sizeof(char *) * (n + MAX_FLAGS + 2) + 12 * (n + 1));
+	if (!av)
 		return (NULL);
-	}
+	text = (char *)(av + n + MAX_FLAGS + 2);
 	av[0] = (char *)path;
-	av[1] = text;
+	f = put_flags(av, 0);
 	i = -1;
 	while (++i < n)
 	{
-		av[i + 1] = text + 12 * i;
-		snprintf(av[i + 1], 12, "%d", values[i]);
+		av[f + i + 1] = text + 12 * i;
+		snprintf(av[f + i + 1], 12, "%d", values[i]);
 	}
-	av[n + 1] = NULL;
+	av[f + n + 1] = NULL;
 	return (av);
 }
 

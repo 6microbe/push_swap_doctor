@@ -40,6 +40,29 @@ static void	draw_status(t_viz *v, int *xy)
 	text(v, xy, C_TEXT, buf);
 }
 
+/*
+** Radix sort: which pass, and which bit it looks at (yellow on the bars).
+*/
+static void	draw_radix(t_viz *v)
+{
+	char	buf[96];
+	int		xy[2];
+	int		bit;
+
+	bit = radix_bit(v);
+	if (!v->radix || bit < 0)
+		return ;
+	snprintf(buf, sizeof(buf), "radix pass %d / %d: looks at bit %d",
+		bit + 1, v->bits, bit);
+	xy[0] = 160;
+	xy[1] = 55;
+	text(v, xy, C_BIT, buf);
+	if (v->n > LABEL_MAX)
+		return ;
+	xy[0] = 420;
+	text(v, xy, C_DIM, "bars: rank (0 = smallest), binary");
+}
+
 void	draw_hud(t_viz *v)
 {
 	int	xy[2];
@@ -52,6 +75,7 @@ void	draw_hud(t_viz *v)
 	text(v, xy, C_DIM, "stack A");
 	xy[0] = 20 + HALF_W + 14;
 	text(v, xy, C_DIM, "stack B");
+	draw_radix(v);
 	xy[0] = 20;
 	xy[1] = 770;
 	text(v, xy, C_DIM, "space play/pause   left/right step   "

@@ -69,6 +69,10 @@ static int	viz_init(t_viz *v)
 	if (!v->wasted || !ps_init(&v->ps, v->ranks, v->n))
 		return (0);
 	mark_wasted(v);
+	v->radix = looks_like_radix(v->n, v->ops);
+	v->bits = 1;
+	while ((v->n - 1) >> v->bits)
+		v->bits++;
 	v->mlx = mlx_init();
 	if (!v->mlx)
 		return (0);

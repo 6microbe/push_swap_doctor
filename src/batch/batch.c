@@ -27,18 +27,15 @@ static int	settings(int argc, char **argv, t_batch *b)
 	if (argc < 2 || argc > 3)
 		return (fail("Usage: ./ps_doctor --batch ./push_swap <size> [runs]"
 				"%s\n", ""));
-	b->path = argv[0];
 	b->total = 50;
 	if (!parse_count(argv[1], &b->size)
 		|| (argc == 3 && !parse_count(argv[2], &b->total))
 		|| b->size > 1000 || b->total > 1000)
 		return (fail("Error: size and runs must be numbers from 1 to 1000"
 				"%s\n", ""));
-	if (is_folder(b->path))
-		return (fail("Error: %s is a folder: give the program itself,"
-				" like ../push_swap/push_swap\n", b->path));
-	if (access(b->path, X_OK) != 0)
-		return (fail("Error: cannot run %s\n", b->path));
+	b->path = find_program(argv[0]);
+	if (!b->path)
+		return (0);
 	b->all_orders = b->size <= 5;
 	if (b->all_orders)
 		b->total = count_orders(b->size);
@@ -73,7 +70,7 @@ int	batch_main(int argc, char **argv)
 		print_worst_runs(&b);
 		save_worst(&b);
 		out("\nAlso check errors and leaks, like the evaluation:\n"
-			"  ./ps_doctor --eval %s\n\n", b.path);
+			"  ./ps_doctor --eval %s%s\n\n", b.path, flags_text());
 	}
 	free_runs(&b);
 	return (failed);

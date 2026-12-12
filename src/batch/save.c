@@ -40,7 +40,7 @@ int	save_worst(const t_batch *b)
 		dprintf(fd, "%d%c", order[0]->values[i], " \n"[i == order[0]->n - 1]);
 	close(fd);
 	out("\nWorst run saved in " WORST_FILE ". Watch it:\n"
-		"  ./ps_doctor %s $(cat " WORST_FILE ")\n", b->path);
+		"  ./ps_doctor %s%s $(cat " WORST_FILE ")\n", b->path, flags_text());
 	free(order);
 	return (1);
 }

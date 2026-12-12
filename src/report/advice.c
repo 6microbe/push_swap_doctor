@@ -48,7 +48,7 @@ void	print_target(int n, int count)
 /*
 ** Radix sort only uses pb, pa and ra, and pushes each number many times.
 */
-static int	looks_like_radix(int n, const t_ops *ops)
+int	looks_like_radix(int n, const t_ops *ops)
 {
 	int	counts[OP_COUNT];
 	int	other;

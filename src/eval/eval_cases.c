@@ -94,22 +94,25 @@ static char	**numbers_argv(char **av, const t_case *c)
 }
 
 /*
-** av for one case: av[0] is path (not copied), then its own strings.
+** av for one case: av[0] is path (not copied), then the push_swap options
+** and the numbers, each in its own string.
 */
 char	**case_argv(const char *path, const t_case *c)
 {
 	char	**av;
 	int		size;
+	int		f;
 
 	size = c->count;
 	if (c->args)
 		size = count_words(1, (char **)&c->args);
-	av = calloc(size + 2, sizeof(char *));
+	av = calloc(size + MAX_FLAGS + 2, sizeof(char *));
 	if (!av)
 		return (NULL);
 	av[0] = (char *)path;
-	if ((c->args && !words_argv(av, c->args))
-		|| (!c->args && c->count && !numbers_argv(av, c)))
+	f = put_flags(av, 1);
+	if (f < 0 || (c->args && !words_argv(av + f, c->args))
+		|| (!c->args && c->count && !numbers_argv(av + f, c)))
 	{
 		free_argv(av);
 		return (NULL);

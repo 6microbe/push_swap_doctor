@@ -5,7 +5,9 @@
 **   overflow  compares with a - b, wrong on big numbers
 **   space     prints "ra " with a trailing space
 **   stderr    prints debug text on stderr (still a correct program)
-**   stdin     tries to read stdin first (still a correct program) */
+**   stdin     tries to read stdin first (still a correct program)
+**   flags     knows --simple, --medium, --complex, --adaptive and --bench
+**             (new subject). Without it, an option is an Error. */
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
@@ -81,17 +83,44 @@ static int bad_input(int argc, char **argv)
 	return (1);
 }
 
+/* --bench writes its lines on stderr, like the new subject,
+** once the numbers are known to be valid. */
+static const char *strategy = "Adaptive / O(n^2)";
+static int bench;
+
+static int take_flags(int argc, char **argv)
+{
+	while (argc > 1 && !strncmp(argv[1], "--", 2) && argv[1][2] != '\0'
+		&& !isdigit((unsigned char)argv[1][2]))
+	{
+		if (!strcmp(argv[1], "--bench"))
+			bench = 1;
+		else
+			strategy = argv[1] + 2;
+		memmove(argv + 1, argv + 2, sizeof(char *) * (argc - 1));
+		argc--;
+	}
+	return (argc);
+}
+
 int main(int argc, char **argv)
 {
-	int n = argc - 1, a[1000], size = n, pushed = 0, max = 0;
+	int n, a[1000], size = 0, pushed = 0, max = 0;
 	char c;
 
 	bug = getenv("PS_BUG");
+	if (is_bug("flags"))
+		argc = take_flags(argc, argv);
 	if (is_bug("stdin"))
 		while (read(0, &c, 1) > 0)
 			;
+	n = argc - 1;
+	size = n;
 	if (bad_input(argc, argv))
 		return (1);
+	if (bench)
+		fprintf(stderr, "[bench] disorder: 42.00%%\n[bench] strategy: %s\n"
+			"[bench] total_ops: 0\n", strategy);
 	if (sorted(n, argv) && !is_bug("sortedout"))
 		return (0);
 	for (int i = 0; i < n; i++)

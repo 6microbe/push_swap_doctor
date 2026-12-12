@@ -31,7 +31,9 @@ static const char	*judge_nothing(const t_exec *ex)
 {
 	if (ex->text[0])
 		return ("printed something on stdout: should print nothing");
-	if (ex->err[0])
+	if (options()->bench && strstr(ex->err, "Error"))
+		return ("printed Error: should print nothing");
+	if (ex->err[0] && !options()->bench)
 		return ("printed something on stderr: should print nothing");
 	return (NULL);
 }
@@ -75,6 +77,9 @@ static const char	*judge_sorted(char **av, t_exec *ex)
 }
 
 /*
+** --bench writes on stderr on purpose: then only Error counts there.
+** The numbers come after the push_swap options in av.
+**
 ** Why the run of case c is wrong, or NULL when it is right.
 */
 const char	*judge_case(const t_case *c, char **av, t_exec *ex)
@@ -88,5 +93,5 @@ const char	*judge_case(const t_case *c, char **av, t_exec *ex)
 		return (judge_error(ex));
 	if (c->expect == E_NOTHING)
 		return (judge_nothing(ex));
-	return (judge_sorted(av, ex));
+	return (judge_sorted(av + options()->count, ex));
 }

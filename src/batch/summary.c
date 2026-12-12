@@ -84,6 +84,7 @@ static void	print_title(const t_batch *b, int failed)
 	if (b->all_orders)
 		out(" (every order)");
 	out("\n\n");
+	print_strategy();
 	if (failed)
 		out("Failed      " RED "%d" RESET
 			" (one is enough to fail the evaluation)\n", failed);

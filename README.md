@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/langage-C-blue" alt="C">
   <img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK">
   <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo">
-  <img src="https://img.shields.io/badge/tests-65%2F65-brightgreen" alt="65 tests">
+  <img src="https://img.shields.io/badge/tests-79%2F79-brightgreen" alt="79 tests">
 </p>
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il te montre **où** ton programme gaspille des coups, te dit combien il faut en couper pour 5/5, voit les crashs et les boucles infinies, teste tes erreurs et tes fuites comme à la correction, et rejoue ton tri dans une fenêtre.
@@ -29,6 +29,8 @@ ton_dossier/
 └── push_swap_doctor/   ← l'outil : toutes les commandes se lancent d'ici
 ```
 
+Ton projet ne s'appelle pas `push_swap` ? Remplace `../push_swap/push_swap` par son chemin. Le dossier suffit : `./ps_doctor ../ft_pushswap 4 67 3 87 23` lance le `push_swap` qu'il contient.
+
 Il te faut seulement `cc`, `make` et `git`, **sans sudo** : ça marche tel quel sur les postes de 42.
 
 ## Ce que tu obtiens
@@ -39,6 +41,7 @@ push_swap doctor
 Numbers     100
 Operations  1084
 Moves       pa 384  pb 384  ra 316
+Strategy    Adaptive / O(n log n)   (disorder 50.40%)
 Result      OK, sorted
 Grade       3/5
 Target      under 700 operations for 5/5 (385 to cut)
@@ -59,7 +62,7 @@ Where you waste moves:
 |---|---|
 | Le tri | A trié et B vide, sinon la position exacte où ça coince |
 | La note | barème de la correction pour 3, 5, 100 et 500 nombres, et combien de coups couper pour 5/5 |
-| Ton algo | le compte de chaque opération, et une piste quand c'est l'algo lui-même qu'il faut changer |
+| Ton algo | la stratégie choisie (lue avec `--bench`), le compte de chaque opération, et une piste quand c'est l'algo lui-même qu'il faut changer |
 | Les coups gaspillés | `ra` puis `rra`, rotation dans le mauvais sens, `ra` + `rb` au lieu de `rr`, `pb` juste avant `pa`… avec le numéro de chaque coup |
 | La sortie | lue comme le checker : une opération par ligne, rien d'autre. `stderr` est ignoré |
 | Les crashs | `Error` sur une entrée valide, segfault, blocage de plus de 10 s, sortie sans fin, overflow d'int |
@@ -77,6 +80,14 @@ Where you waste moves:
 `ps_doctor` lance ton push_swap lui-même : un segfault, une boucle infinie ou un `Error` sont repérés et expliqués.
 
 **Sans fenêtre** (ssh, pas d'écran) : ajoute `-n`, où tu veux.
+
+**Choisir l'algo** (nouveau sujet) : `--simple`, `--medium`, `--complex`, `--adaptive` et `--bench` sont passés à ton push_swap, où que tu les mettes. Ça marche aussi avec `--batch` et `--eval`.
+
+```sh
+./ps_doctor ../push_swap/push_swap --complex 4 67 3 87 23
+```
+
+La ligne `Strategy` donne la stratégie que ton push_swap annonce avec `--bench`. ps_doctor le relance une fois avec `--bench` pour la lire ; le rapport, lui, vient toujours du run normal. Un push_swap sans `--bench` (ancien sujet) n'a juste pas cette ligne.
 
 **Avec un pipe**, comme le checker de 42, ça marche aussi :
 
@@ -135,6 +146,8 @@ Les fuites ne sont testées que si `valgrind` est installé (il l'est sur les po
 
 Les marques roses sur la barre du bas sont les coups gaspillés.
 
+Jusqu'à 44 nombres, chaque barre affiche son rang (0 = le plus petit). Pour un **radix**, elle affiche aussi le rang en binaire, et le bit regardé par la passe en cours est en jaune : tu vois quels nombres partent dans B à chaque passe.
+
 > **zsh** (le shell de 42) passe `$ARG` comme un seul argument. Avec un pipe, si ton push_swap ne gère pas ça, écris `${=ARG}`. Sans pipe, le problème n'existe pas.
 > Un gros run trop lent ? `PS_DOCTOR_TIMEOUT=30 ./ps_doctor --batch …`
 
@@ -159,7 +172,9 @@ Testé avec gcc 13, gcc 14, clang 18 et les règles de gcc 15 (C23), avec et san
 
 | Tu vois | Fais |
 |---|---|
-| `Error: cannot run ../push_swap/push_swap` | compile ton projet : `make -C ../push_swap`. Donne bien le programme, pas le dossier |
+| `Error: cannot run ../push_swap/push_swap` | compile ton projet : `make -C ../push_swap`, et vérifie le chemin |
+| `Error: no push_swap in ../ft_pushswap` | le dossier est bon, mais push_swap n'est pas compilé : `make -C ../ft_pushswap` |
+| `does your push_swap know --complex?` | ton push_swap refuse l'option : elles n'existent que dans le nouveau sujet |
 | `Error: cannot open a window` / `No window: …` | pas d'écran ou pas de X11 : ajoute `-n` |
 | une erreur de compilation dans `mlx/` | vieille version de l'outil : `git pull`, `rm -rf mlx obj`, puis `make` |
 | `Give push_swap to ps_doctor` | il manque le chemin de push_swap, ou le `\|` dans ta commande |
@@ -171,7 +186,7 @@ Toujours bloqué ? Ouvre une [issue](https://github.com/6microbe/push_swap_docto
 ## Pour les curieux
 
 ```sh
-make test               # 65 tests
+make test               # 79 tests
 VALGRIND=1 make test    # pareil, avec vérification des fuites
 tests/run_all.sh        # tout : norme, ton push_swap, push_swap cassés, vitesse
 ```

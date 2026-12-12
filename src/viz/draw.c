@@ -80,7 +80,9 @@ void	render(t_viz *v)
 	fill_rect(v, box, BG);
 	draw_stack(v, &v->ps.a, 13);
 	draw_stack(v, &v->ps.b, 13 + HALF_W + 14);
+	draw_labels(v, 0);
 	draw_timeline(v);
 	mlx_put_image_to_window(v->mlx, v->win, v->img, 0, 0);
+	draw_labels(v, 1);
 	draw_hud(v);
 }

@@ -5,9 +5,9 @@ CC			= cc
 CFLAGS		= -Wall -Wextra -Werror -std=gnu17
 INC			= -Iinclude
 
-SRC			= src/main.c src/check/check.c \
+SRC			= src/main.c src/check/check.c src/check/bench.c \
 			  src/core/stack.c src/core/apply.c src/core/ops_list.c \
-			  src/core/ranks.c \
+			  src/core/ranks.c src/core/program.c src/core/options.c \
 			  src/parse/numbers.c src/parse/ops.c src/parse/read.c \
 			  src/parse/explain.c \
 			  src/analyze/analyze.c src/analyze/grade.c src/analyze/pairs.c \
@@ -23,7 +23,7 @@ SRC			= src/main.c src/check/check.c \
 			  src/eval/eval_main.c src/eval/eval_cases.c src/eval/eval_judge.c \
 			  src/eval/eval_leaks.c src/eval/eval_save.c
 SRC_WIN		= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
-			  src/viz/control.c src/viz/keys.c
+			  src/viz/control.c src/viz/keys.c src/viz/labels.c
 SRC_NOWIN	= src/viz_none/viz_none.c
 
 # ---------------------------------------------------------------------------
