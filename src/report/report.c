@@ -58,9 +58,13 @@ void	print_spots(const t_report *r)
 	i = 0;
 	while (i < r->nspots && i < SHOWN_SPOTS)
 	{
-		out("  " DIM "#%-6d" RESET GREEN "-%-4d" RESET " %s\n",
-			r->spots[i].index + 1, r->spots[i].saved,
-			spot_reason(r->spots[i].kind));
+		out("  " DIM "#%-6d" RESET GREEN "-%-5d" RESET " ",
+			r->spots[i].index + 1, r->spots[i].saved);
+		if (r->spots[i].kind == SPOT_PAIR && r->spots[i].saved > 2)
+			out("pb then pa right away, %d times in a row\n",
+				r->spots[i].saved / 2);
+		else
+			out("%s\n", spot_reason(r->spots[i].kind));
 		i++;
 	}
 	if (r->nspots > SHOWN_SPOTS)

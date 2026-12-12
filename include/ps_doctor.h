@@ -105,6 +105,7 @@ typedef struct s_ops
 typedef struct s_spot
 {
 	int	index;
+	int	len;
 	int	saved;
 	int	kind;
 }	t_spot;

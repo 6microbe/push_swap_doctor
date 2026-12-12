@@ -86,6 +86,8 @@ expect "not a number"              2 "Error"           ""            1 x
 expect "int overflow"              2 "Error"           ""            2147483648
 expect "int min is fine"           0 "sorted"          ""            -2147483648 0
 expect "pb pa wasted"              0 "pb then pa"      "pb\npa\nsa\n" 2 1 3
+expect "pb pb pa pa: one spot"     0 "2 times in a row" "pb\npb\npa\npa\nsa\n" 2 1 3
+expect "pb pa pb pa: one spot"     0 "2 times in a row" "pb\npa\npb\npa\nsa\n" 2 1 3
 expect "ra rra wasted"             0 "#1 "          "ra\nrra\nsa\n" 2 1 3
 expect "NUL byte in the output"    1 'line 2.*\\0'    "sa\n\\0ra\n"  2 1 3
 expect "Error on stdout"           1 "goes on stderr"  "Error\n"     2 1 3

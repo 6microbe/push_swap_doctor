@@ -15,18 +15,24 @@
 #include "mlx.h"
 #include "viz.h"
 
+/*
+** Every move of a spot turns pink, not only the first one.
+*/
 static void	mark_wasted(t_viz *v)
 {
 	int	i;
 	int	k;
+	int	end;
 
-	i = 0;
-	while (i < v->r->nspots)
+	i = -1;
+	while (++i < v->r->nspots)
 	{
 		k = v->r->spots[i].index;
-		if (k >= 0 && k < v->ops->count)
-			v->wasted[k] = 1;
-		i++;
+		end = k + v->r->spots[i].len;
+		if (k < 0)
+			k = 0;
+		while (k < end && k < v->ops->count)
+			v->wasted[k++] = 1;
 	}
 }
 

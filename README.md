@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/langage-C-blue" alt="C">
   <img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK">
   <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo">
-  <img src="https://img.shields.io/badge/tests-63%2F63-brightgreen" alt="63 tests">
+  <img src="https://img.shields.io/badge/tests-65%2F65-brightgreen" alt="65 tests">
 </p>
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il te montre **où** ton programme gaspille des coups, te dit combien il faut en couper pour 5/5, voit les crashs et les boucles infinies, teste tes erreurs et tes fuites comme à la correction, et rejoue ton tri dans une fenêtre.
@@ -51,8 +51,8 @@ Advice      only pb, pa and ra: this looks like radix sort. Radix
             together with rr and rrr ("cost-based" or "Turk" sort).
 
 Where you waste moves:
-  #100   -2    pb then pa right away (or pa then pb)
-  #249   -2    pb then pa right away (or pa then pb)
+  #100   -2     pb then pa right away (or pa then pb)
+  #249   -2     pb then pa right away (or pa then pb)
 ```
 
 | Vérifié | Comment |
@@ -171,7 +171,7 @@ Toujours bloqué ? Ouvre une [issue](https://github.com/6microbe/push_swap_docto
 ## Pour les curieux
 
 ```sh
-make test               # 63 tests
+make test               # 65 tests
 VALGRIND=1 make test    # pareil, avec vérification des fuites
 tests/run_all.sh        # tout : norme, ton push_swap, push_swap cassés, vitesse
 ```
