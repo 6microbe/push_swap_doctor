@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/langage-C-blue" alt="C">
   <img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK">
   <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo">
-  <img src="https://img.shields.io/badge/tests-61%2F61-brightgreen" alt="61 tests">
+  <img src="https://img.shields.io/badge/tests-63%2F63-brightgreen" alt="63 tests">
 </p>
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il te montre **où** ton programme gaspille des coups, te dit combien il faut en couper pour 5/5, voit les crashs et les boucles infinies, teste tes erreurs et tes fuites comme à la correction, et rejoue ton tri dans une fenêtre.
@@ -119,6 +119,8 @@ Leaks and memory errors (valgrind)
       see: valgrind --leak-check=full --show-leak-kinds=all ../push_swap/push_swap 1 2 1
 ```
 
+Si un cas aléatoire échoue, ses nombres sont sauvés dans `ps_eval_fail.txt`, avec la commande pour le rejouer.
+
 Les fuites ne sont testées que si `valgrind` est installé (il l'est sur les postes de 42).
 
 **Dans la fenêtre :**
@@ -169,8 +171,9 @@ Toujours bloqué ? Ouvre une [issue](https://github.com/6microbe/push_swap_docto
 ## Pour les curieux
 
 ```sh
-make test               # 61 tests
+make test               # 63 tests
 VALGRIND=1 make test    # pareil, avec vérification des fuites
+tests/run_all.sh        # tout : norme, ton push_swap, push_swap cassés, vitesse
 ```
 
 Le code respecte la Norme de 42 (norminette OK).

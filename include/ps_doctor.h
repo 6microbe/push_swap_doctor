@@ -25,6 +25,9 @@
 # define TIMEOUT_S 10
 # define SHOWN_RUNS 10
 # define WORST_FILE "ps_worst.txt"
+# define EVAL_FILE "ps_eval_fail.txt"
+# define MODE_WINDOW 1
+# define MODE_PIPE 2
 # define MAX_OUTPUT 67108864
 # define NUL_MARK 1
 
@@ -114,6 +117,7 @@ typedef struct s_report
 	int		spots_cap;
 	int		saved;
 	int		sorted;
+	int		piped;
 }	t_report;
 
 typedef struct s_seg
@@ -256,6 +260,7 @@ int			eval_main(int argc, char **argv);
 int			eval_cases(const t_case **cases);
 char		**case_argv(const char *path, const t_case *c);
 void		free_argv(char **av);
+void		print_see(const t_case *c, char **av, int leaks);
 const char	*judge_case(const t_case *c, char **av, t_exec *ex);
 const char	*ran_badly(const t_exec *ex);
 char		**valgrind_argv(const char *valgrind, char **av);

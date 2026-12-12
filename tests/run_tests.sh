@@ -77,6 +77,7 @@ expect "numbers left in B"         1 "still in B"      "pb\n"        1 2 3
 expect "unknown operation"         1 "line 2"          "sa\nhello\n" 2 1 3
 expect "trailing space"            1 '"sa "'           "sa \n"       2 1 3
 expect "two ops on one line"       1 "line 1"          "sa sb\n"     2 1 3
+expect "KO in a pipe: crash hint"  1 "A pipe hides it" "pb\n"        2 1
 expect "empty line"                1 "line 2"          "sa\n\n"      2 1 3
 expect "windows new line"          1 'sa\\r'          "sa\r\n"      2 1 3
 expect "no new line at the end"    0 "sorted"          "sa"          2 1 3
@@ -128,6 +129,8 @@ evalcheck "Error on stdout"             1 "on stdout"            errout
 evalcheck "Error without new line"      1 "new line"             nonl
 evalcheck "output on sorted input"      1 "should print nothing" sortedout
 evalcheck "crash"                       1 "segmentation"         crash
+evalcheck "failed numbers saved"        1 "ps_eval_fail.txt"     crash100
+rm -f ps_eval_fail.txt
 if command -v valgrind >/dev/null; then
 	evalcheck "leak"                    1 "definitely lost"      leak
 else

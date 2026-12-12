@@ -34,13 +34,10 @@ static void	print_line(const t_case *c, char **av, const char *reason,
 	else
 		out("\n");
 	if (reason)
+	{
 		out("      -> %s\n", reason);
-	if (reason && leaks && c->args)
-		out("      see: valgrind --leak-check=full --show-leak-kinds=all "
-			"%s %s\n", av[0], c->args);
-	else if (reason && leaks)
-		out("      see: valgrind --leak-check=full --show-leak-kinds=all "
-			"%s <numbers>\n", av[0]);
+		print_see(c, av, leaks);
+	}
 }
 
 /*

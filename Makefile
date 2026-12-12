@@ -21,7 +21,7 @@ SRC			= src/main.c src/check/check.c \
 			  src/batch/config.c src/batch/args.c src/batch/problem.c \
 			  src/batch/save.c \
 			  src/eval/eval_main.c src/eval/eval_cases.c src/eval/eval_judge.c \
-			  src/eval/eval_leaks.c
+			  src/eval/eval_leaks.c src/eval/eval_save.c
 SRC_WIN		= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
 			  src/viz/control.c src/viz/keys.c
 SRC_NOWIN	= src/viz_none/viz_none.c

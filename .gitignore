@@ -4,3 +4,4 @@ mlx/
 ps_worst.txt
 tests/push_swap
 tests/fuzz
+ps_eval_fail.txt

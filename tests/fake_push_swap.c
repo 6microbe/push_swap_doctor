@@ -1,6 +1,7 @@
 /* A small push_swap for the tests (selection sort).
 ** PS_BUG makes it misbehave, to check that ps_doctor catches it:
 **   error, crash, hang, ko, close  when the first number is the biggest
+**   crash100  crashes on 100 numbers or more
 **   overflow  compares with a - b, wrong on big numbers
 **   space     prints "ra " with a trailing space
 **   stderr    prints debug text on stderr (still a correct program)
@@ -99,6 +100,8 @@ int main(int argc, char **argv)
 		if (a[i] > a[max]) max = i;
 	if (n > 1 && max == 0)
 		misbehave();
+	if (is_bug("crash100") && n >= 100)
+		*(volatile int *)NULL = 1;
 	while (size > 0)
 	{
 		int min = 0;

@@ -21,6 +21,9 @@
 #define NO_OPS_HINT "            no operation received: did push_swap crash or print\n\
             Error? See why: ./ps_doctor ../push_swap/push_swap <numbers>\n"
 
+#define PIPE_HINT "            did push_swap crash? A pipe hides it. See:\n\
+            ./ps_doctor ../push_swap/push_swap <numbers>\n"
+
 static const char	*spot_reason(int kind)
 {
 	if (kind == SPOT_PAIR)
@@ -81,8 +84,12 @@ void	print_report(const int *ranks, int n, const t_ops *ops,
 		print_unsorted(&end);
 		ps_free(&end);
 	}
-	if (!r->sorted && ops->count == 0)
+	if (!r->sorted && ops->count == 0 && r->piped)
 		out(DIM NO_OPS_HINT RESET);
+	else if (!r->sorted && ops->count == 0)
+		out(DIM "            push_swap printed nothing\n" RESET);
+	else if (!r->sorted && r->piped)
+		out(DIM PIPE_HINT RESET);
 	if (r->sorted)
 		print_sorted(n, ops, r);
 	out("\n");

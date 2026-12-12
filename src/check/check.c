@@ -49,7 +49,7 @@ void	print_bad_line(const char *text, int line)
 		fprintf(stderr, "Error goes on stderr: write(2, \"Error\\n\", 6)\n");
 }
 
-static int	report_text(int *values, int n, const char *text, int window)
+static int	report_text(int *values, int n, const char *text, int mode)
 {
 	t_ops		ops;
 	t_report	r;
@@ -66,9 +66,10 @@ static int	report_text(int *values, int n, const char *text, int window)
 	ranks = to_ranks(values, n);
 	if (bad == 0 && ranks && analyze(ranks, n, &ops, &r))
 	{
+		r.piped = mode & MODE_PIPE;
 		print_report(ranks, n, &ops, &r);
 		code = !r.sorted;
-		if (window && (r.sorted || ops.count))
+		if ((mode & MODE_WINDOW) && (r.sorted || ops.count))
 			viz_open(ranks, n, &ops, &r);
 	}
 	free(ranks);
@@ -95,7 +96,7 @@ int	check_pipe(int *values, int n, int window)
 	text = read_all(0);
 	if (!text)
 		return (1);
-	code = report_text(values, n, text, window);
+	code = report_text(values, n, text, window | MODE_PIPE);
 	free(text);
 	return (code);
 }
