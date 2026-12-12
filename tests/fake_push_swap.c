@@ -5,6 +5,9 @@
 **   space     prints "ra " with a trailing space
 **   stderr    prints debug text on stderr (still a correct program)
 **   stdin     tries to read stdin first (still a correct program) */
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,7 +32,52 @@ static void misbehave(void)
 	if (is_bug("error")) { fprintf(stderr, "Error\n"); exit(1); }
 	if (is_bug("crash")) { volatile int *p = NULL; *p = 1; }
 	if (is_bug("hang")) { puts("ra"); fflush(stdout); for (;;) pause(); }
+	if (is_bug("spam")) for (;;) puts("ra");
 	if (is_bug("close")) { puts("ra"); fflush(stdout); close(1); for (;;) pause(); }
+}
+
+/* Same rules as push_swap: ints only, no duplicates. */
+static int valid(int argc, char **argv)
+{
+	for (int i = 1; i < argc; i++)
+	{
+		char *end;
+		errno = 0;
+		long v = strtol(argv[i], &end, 10);
+		if (!argv[i][0] || *end || errno || v < INT_MIN || v > INT_MAX
+			|| !(isdigit((unsigned char)argv[i][0]) || isdigit((unsigned char)argv[i][1])))
+			return (0);
+		for (int j = 1; j < i; j++)
+			if (atol(argv[j]) == v)
+				return (0);
+	}
+	return (1);
+}
+
+static int sorted(int n, char **argv)
+{
+	for (int i = 1; i < n; i++)
+		if (atol(argv[i]) > atol(argv[i + 1]))
+			return (0);
+	return (1);
+}
+
+/* Error handling, with the bugs --eval must catch. */
+static int bad_input(int argc, char **argv)
+{
+	static void *volatile lost;
+	if (is_bug("leak"))
+		lost = malloc(64);
+	lost = NULL;
+	if (is_bug("noerr") || valid(argc, argv))
+		return (0);
+	if (is_bug("errout"))
+		printf("Error\n");
+	else if (is_bug("nonl"))
+		fprintf(stderr, "Error");
+	else
+		fprintf(stderr, "Error\n");
+	return (1);
 }
 
 int main(int argc, char **argv)
@@ -41,6 +89,10 @@ int main(int argc, char **argv)
 	if (is_bug("stdin"))
 		while (read(0, &c, 1) > 0)
 			;
+	if (bad_input(argc, argv))
+		return (1);
+	if (sorted(n, argv) && !is_bug("sortedout"))
+		return (0);
 	for (int i = 0; i < n; i++)
 		a[i] = atoi(argv[i + 1]);
 	for (int i = 0; i < n; i++)

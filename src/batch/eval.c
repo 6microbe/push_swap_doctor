@@ -23,9 +23,11 @@ static void	set(t_run *run, int status, int problem, int detail)
 /*
 ** Problems that come from how the program ran, before reading its output.
 */
-static int	run_failed(t_run *run, const t_exec *ex)
+int	exec_problem(t_run *run, const t_exec *ex)
 {
-	if (ex->timed_out)
+	if (ex->too_big)
+		set(run, RUN_ERROR, P_TOO_BIG, 0);
+	else if (ex->timed_out)
 		set(run, RUN_ERROR, P_TIMEOUT, 0);
 	else if (ex->signal)
 		set(run, RUN_ERROR, P_CRASH, ex->signal);
@@ -91,7 +93,7 @@ static void	check_output(t_run *run, const char *text)
 void	evaluate(t_run *run, t_exec *ex)
 {
 	set(run, RUN_OK, P_NONE, 0);
-	if (!run_failed(run, ex))
+	if (!exec_problem(run, ex))
 		check_output(run, ex->text);
 	free(ex->text);
 	free(ex->err);

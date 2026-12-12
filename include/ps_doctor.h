@@ -25,6 +25,8 @@
 # define TIMEOUT_S 10
 # define SHOWN_RUNS 10
 # define WORST_FILE "ps_worst.txt"
+# define MAX_OUTPUT 67108864
+# define NUL_MARK 1
 
 enum e_status
 {
@@ -43,7 +45,8 @@ enum e_problem
 	P_CRASH,
 	P_TIMEOUT,
 	P_EXIT,
-	P_EXEC
+	P_EXEC,
+	P_TOO_BIG
 };
 
 enum e_op
@@ -60,6 +63,21 @@ enum e_op
 	RRB,
 	RRR
 };
+
+enum e_expect
+{
+	E_ERROR,
+	E_NOTHING,
+	E_SORTED
+};
+
+typedef struct s_case
+{
+	const char	*name;
+	const char	*args;
+	int			count;
+	int			expect;
+}	t_case;
 
 typedef struct s_stack
 {
@@ -116,6 +134,7 @@ typedef struct s_exec
 	int		exit_code;
 	int		signal;
 	int		timed_out;
+	int		too_big;
 }	t_exec;
 
 typedef struct s_run
@@ -150,8 +169,12 @@ typedef struct s_pass
 
 /* parse */
 int			parse_numbers(int argc, char **argv, int **out);
+int			parse_int(const char **s, int *out);
+int			count_words(int argc, char **argv);
+void		explain_numbers(int argc, char **argv);
 int			parse_ops(const char *text, t_ops *ops);
 char		*read_all(int fd);
+long		mark_nul(char *s, long len);
 int			op_from_word(const char *word, int len);
 const char	*line_at(const char *text, int line, int *len);
 const char	*op_name(int op);
@@ -185,11 +208,22 @@ int			add_spot(t_report *r, int index, int saved, int kind);
 void		report_free(t_report *r);
 int			grade(int n, int count, char *out);
 
+/* check */
+int			check_pipe(int *values, int n, int window);
+int			check_program(const char *path, int *values, int n, int window);
+void		print_bad_line(const char *text, int line);
+
 /* report */
+int			out(const char *format, ...);
+void		print_mix(const t_ops *ops);
+void		count_ops(const t_ops *ops, int *counts);
+void		print_advice(int n, const t_ops *ops, const t_report *r);
+void		print_target(int n, int count);
 void		print_report(const int *ranks, int n, const t_ops *ops,
 				const t_report *r);
 void		print_unsorted(const t_ps *ps);
 void		print_spots(const t_report *r);
+void		print_sorted(int n, const t_ops *ops, const t_report *r);
 
 /* batch */
 int			batch_main(int argc, char **argv);
@@ -198,6 +232,11 @@ int			append(t_ops *buf, const char *data, long len);
 int			next_order(int *v, int n);
 int			count_orders(int n);
 void		print_problem(const t_run *run);
+void		print_hint(int problem);
+int			exec_problem(t_run *run, const t_exec *ex);
+char		**build_argv(const char *path, const int *values, int n);
+char		*find_in_path(const char *name);
+int			is_folder(const char *path);
 void		collect_output(pid_t pid, int *fds, t_exec *ex);
 char		*buf_text(t_ops *buf);
 int			parse_count(const char *s, int *out);
@@ -205,10 +244,22 @@ int			timeout_s(void);
 int			run_all(t_batch *b);
 int			run_program(const char *path, const int *values, int n,
 				t_exec *ex);
+int			run_args(const char *path, char **av, t_exec *ex);
 void		evaluate(t_run *run, t_exec *ex);
 int			print_summary(const t_batch *b);
 void		print_worst_runs(const t_batch *b);
+t_run		**sorted_runs(const t_batch *b);
 int			save_worst(const t_batch *b);
+
+/* eval */
+int			eval_main(int argc, char **argv);
+int			eval_cases(const t_case **cases);
+char		**case_argv(const char *path, const t_case *c);
+void		free_argv(char **av);
+const char	*judge_case(const t_case *c, char **av, t_exec *ex);
+const char	*ran_badly(const t_exec *ex);
+char		**valgrind_argv(const char *valgrind, char **av);
+const char	*judge_leaks(const t_exec *ex);
 
 /* viz */
 int			viz_open(const int *ranks, int n, const t_ops *ops,

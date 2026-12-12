@@ -16,31 +16,6 @@
 #include <unistd.h>
 #include "ps_doctor.h"
 
-static char	**build_argv(const char *path, const int *values, int n)
-{
-	char	**av;
-	char	*text;
-	int		i;
-
-	av = malloc(sizeof(char *) * (n + 2));
-	text = malloc(12 * (n + 1));
-	if (!av || !text)
-	{
-		free(av);
-		free(text);
-		return (NULL);
-	}
-	av[0] = (char *)path;
-	i = -1;
-	while (++i < n)
-	{
-		av[i + 1] = text + 12 * i;
-		snprintf(av[i + 1], 12, "%d", values[i]);
-	}
-	av[n + 1] = NULL;
-	return (av);
-}
-
 /*
 ** p[0..1]: stdout pipe, p[2..3]: stderr pipe. stdin is /dev/null, so a
 ** program that reads it cannot steal the terminal.
@@ -99,22 +74,35 @@ static pid_t	start(const char *path, char **av, int *fds)
 }
 
 /*
-** Runs path with the numbers as arguments (n >= 1). Its stdout goes to
-** ex->text, its stderr to ex->err. Returns 0 when it could not be started.
+** Runs av[0]-style program `path` with the arguments av (av[0] included),
+** stdin from /dev/null. Returns 0 when it could not be started.
 */
-int	run_program(const char *path, const int *values, int n, t_exec *ex)
+int	run_args(const char *path, char **av, t_exec *ex)
 {
-	char	**av;
 	int		fds[2];
 	pid_t	pid;
 
 	memset(ex, 0, sizeof(*ex));
-	av = build_argv(path, values, n);
 	pid = start(path, av, fds);
 	if (pid > 0)
 		collect_output(pid, fds, ex);
-	if (av)
-		free(av[1]);
-	free(av);
 	return (pid > 0);
+}
+
+/*
+** Runs push_swap with the numbers as separate arguments.
+*/
+int	run_program(const char *path, const int *values, int n, t_exec *ex)
+{
+	char	**av;
+	int		ok;
+
+	memset(ex, 0, sizeof(*ex));
+	av = build_argv(path, values, n);
+	if (!av)
+		return (0);
+	ok = run_args(path, av, ex);
+	free(av[1]);
+	free(av);
+	return (ok);
 }

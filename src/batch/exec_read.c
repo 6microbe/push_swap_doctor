@@ -53,7 +53,7 @@ static int	read_both(int *fds, t_ops *bufs, long end)
 	p[0].events = POLLIN;
 	p[1].events = POLLIN;
 	left = 2;
-	while (left > 0)
+	while (left > 0 && bufs[0].count < MAX_OUTPUT)
 	{
 		if (now_ms() >= end || poll(p, 2, end - now_ms()) <= 0)
 			return (0);
@@ -99,12 +99,14 @@ void	collect_output(pid_t pid, int *fds, t_exec *ex)
 	status = 0;
 	end = now_ms() + timeout_s() * 1000L;
 	ex->timed_out = !read_both(fds, bufs, end);
-	if (ex->timed_out)
+	ex->too_big = bufs[0].count >= MAX_OUTPUT;
+	if (ex->timed_out || ex->too_big)
 		kill(pid, SIGKILL);
 	if (!wait_child(pid, end, &status))
 		ex->timed_out = 1;
 	close(fds[0]);
 	close(fds[1]);
+	mark_nul(bufs[0].op, bufs[0].count);
 	ex->text = buf_text(&bufs[0]);
 	ex->err = buf_text(&bufs[1]);
 	if (WIFEXITED(status))

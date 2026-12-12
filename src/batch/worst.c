@@ -19,6 +19,7 @@
 #define RED "\033[31m"
 #define GREEN "\033[32m"
 #define DIM "\033[2m"
+#define PINK "\033[35m"
 #define RESET "\033[0m"
 
 /*
@@ -36,7 +37,7 @@ static int	cmp_runs(const void *x, const void *y)
 	return (b->count - a->count);
 }
 
-static t_run	**sorted_runs(const t_batch *b)
+t_run	**sorted_runs(const t_batch *b)
 {
 	t_run	**order;
 	int		i;
@@ -51,30 +52,41 @@ static t_run	**sorted_runs(const t_batch *b)
 	return (order);
 }
 
+static void	print_status(const t_run *run)
+{
+	const char	*color;
+
+	color = RED;
+	if (!strcmp(run->grade, "5/5") || !strcmp(run->grade, "OK")
+		|| !run->grade[0])
+		color = GREEN;
+	if (run->status != RUN_OK)
+	{
+		out(RED "%-7s" RESET, "KO");
+		print_problem(run);
+		return ;
+	}
+	out(GREEN "sorted " RESET "%6d ops  %s%-4s" RESET, run->count, color,
+		run->grade);
+	if (run->wasted > 0)
+		out(PINK "%5d wasted" RESET, run->wasted);
+	else
+		out("%12s", "");
+}
+
 static void	print_run(const t_run *run, int number)
 {
 	int	i;
 
-	printf("  " DIM "#%-5d" RESET, number);
-	if (run->status == RUN_OK && (!strcmp(run->grade, "5/5")
-			|| !strcmp(run->grade, "OK") || !run->grade[0]))
-		printf(GREEN "sorted " RESET "%6d ops  " GREEN "%-4s" RESET,
-			run->count, run->grade);
-	else if (run->status == RUN_OK)
-		printf(GREEN "sorted " RESET "%6d ops  " RED "%-4s" RESET,
-			run->count, run->grade);
-	else
-	{
-		printf(RED "%-7s" RESET, "KO");
-		print_problem(run);
-	}
-	printf(DIM "   args:");
+	out("  " DIM "#%-5d" RESET, number);
+	print_status(run);
+	out(DIM "   args:");
 	i = 0;
 	while (i < run->n && i < 6)
-		printf(" %d", run->values[i++]);
+		out(" %d", run->values[i++]);
 	if (run->n > 6)
-		printf(" ...");
-	printf(RESET "\n");
+		out(" ...");
+	out(RESET "\n");
 }
 
 void	print_worst_runs(const t_batch *b)
@@ -85,7 +97,7 @@ void	print_worst_runs(const t_batch *b)
 	order = sorted_runs(b);
 	if (!order)
 		return ;
-	printf("\nWorst runs:\n");
+	out("\nWorst runs:\n");
 	i = 0;
 	while (i < b->total && i < SHOWN_RUNS)
 	{
@@ -93,31 +105,4 @@ void	print_worst_runs(const t_batch *b)
 		i++;
 	}
 	free(order);
-}
-
-/*
-** Writes the numbers of the worst run, so it can be opened in the window.
-*/
-int	save_worst(const t_batch *b)
-{
-	t_run	**order;
-	int		fd;
-	int		i;
-
-	order = sorted_runs(b);
-	fd = open(WORST_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-	if (!order || fd < 0)
-	{
-		free(order);
-		return (0);
-	}
-	i = -1;
-	while (++i < order[0]->n)
-		dprintf(fd, "%d%c", order[0]->values[i], " \n"[i == order[0]->n - 1]);
-	close(fd);
-	printf("\nWorst run saved in " WORST_FILE ". Watch it:\n"
-		"  ARG=\"$(cat " WORST_FILE ")\"; %s $ARG | ./ps_doctor $ARG\n\n",
-		b->path);
-	free(order);
-	return (1);
 }

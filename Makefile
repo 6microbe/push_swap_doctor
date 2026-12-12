@@ -5,18 +5,23 @@ CC			= cc
 CFLAGS		= -Wall -Wextra -Werror -std=gnu17
 INC			= -Iinclude
 
-SRC			= src/main.c \
+SRC			= src/main.c src/check/check.c \
 			  src/core/stack.c src/core/apply.c src/core/ops_list.c \
 			  src/core/ranks.c \
-			  src/parse/numbers.c src/parse/ops.c \
+			  src/parse/numbers.c src/parse/ops.c src/parse/read.c \
+			  src/parse/explain.c \
 			  src/analyze/analyze.c src/analyze/grade.c src/analyze/pairs.c \
 			  src/analyze/pass.c src/analyze/pass_mem.c src/analyze/reduce.c \
 			  src/analyze/seg.c \
-			  src/report/report.c \
+			  src/report/report.c src/report/color.c src/report/mix.c \
+			  src/report/advice.c src/report/sorted.c \
 			  src/batch/batch.c src/batch/batch_run.c src/batch/buffer.c \
 			  src/batch/eval.c src/batch/exec.c src/batch/exec_read.c \
 			  src/batch/inputs.c src/batch/summary.c src/batch/worst.c \
-			  src/batch/config.c
+			  src/batch/config.c src/batch/args.c src/batch/problem.c \
+			  src/batch/save.c \
+			  src/eval/eval_main.c src/eval/eval_cases.c src/eval/eval_judge.c \
+			  src/eval/eval_leaks.c
 SRC_WIN		= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
 			  src/viz/control.c src/viz/keys.c
 SRC_NOWIN	= src/viz_none/viz_none.c

@@ -14,48 +14,6 @@
 #include <unistd.h>
 #include "ps_doctor.h"
 
-#define READ_SIZE 65536
-
-static char	*grow(char *buf, size_t *cap)
-{
-	char	*bigger;
-
-	bigger = realloc(buf, *cap * 2 + 1);
-	if (!bigger)
-		free(buf);
-	*cap *= 2;
-	return (bigger);
-}
-
-/*
-** Reads everything from fd into a NUL-terminated string.
-*/
-char	*read_all(int fd)
-{
-	char	*buf;
-	size_t	len;
-	size_t	cap;
-	ssize_t	got;
-
-	cap = READ_SIZE;
-	len = 0;
-	buf = malloc(cap + 1);
-	got = 1;
-	while (buf && got > 0)
-	{
-		if (len == cap)
-			buf = grow(buf, &cap);
-		if (!buf)
-			return (NULL);
-		got = read(fd, buf + len, cap - len);
-		if (got > 0)
-			len += got;
-	}
-	if (buf)
-		buf[len] = '\0';
-	return (buf);
-}
-
 int	op_from_word(const char *word, int len)
 {
 	int			op;

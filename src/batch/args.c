@@ -1,0 +1,91 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   args.c                                             :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: 6microbe <6microbe@learner.42.tech>        +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/12 10:00:00 by 6microbe          #+#    #+#             */
+/*   Updated: 2026/12/12 10:00:00 by 6microbe         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include "ps_doctor.h"
+
+/*
+** av for execve: path, then each number as its own argument.
+** All the numbers live in one block, av[1]: free(av[1]) then free(av).
+*/
+char	**build_argv(const char *path, const int *values, int n)
+{
+	char	**av;
+	char	*text;
+	int		i;
+
+	av = malloc(sizeof(char *) * (n + 2));
+	text = malloc(12 * (n + 1));
+	if (!av || !text)
+	{
+		free(av);
+		free(text);
+		return (NULL);
+	}
+	av[0] = (char *)path;
+	av[1] = text;
+	i = -1;
+	while (++i < n)
+	{
+		av[i + 1] = text + 12 * i;
+		snprintf(av[i + 1], 12, "%d", values[i]);
+	}
+	av[n + 1] = NULL;
+	return (av);
+}
+
+static char	*join_path(const char *dir, int len, const char *name)
+{
+	char	*full;
+
+	full = malloc(len + strlen(name) + 2);
+	if (!full)
+		return (NULL);
+	memcpy(full, dir, len);
+	full[len] = '/';
+	strcpy(full + len + 1, name);
+	return (full);
+}
+
+/*
+** Full path of a program found in $PATH (to free), or NULL.
+*/
+char	*find_in_path(const char *name)
+{
+	const char	*dirs;
+	char		*full;
+	int			len;
+
+	dirs = getenv("PATH");
+	while (dirs && *dirs)
+	{
+		len = 0;
+		while (dirs[len] && dirs[len] != ':')
+			len++;
+		full = join_path(dirs, len, name);
+		if (full && len > 0 && access(full, X_OK) == 0 && !is_folder(full))
+			return (full);
+		free(full);
+		dirs += len + (dirs[len] == ':');
+	}
+	return (NULL);
+}
+
+int	is_folder(const char *path)
+{
+	struct stat	st;
+
+	return (stat(path, &st) == 0 && S_ISDIR(st.st_mode));
+}

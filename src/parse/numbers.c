@@ -14,7 +14,7 @@
 #include <unistd.h>
 #include "ps_doctor.h"
 
-static int	count_words(int argc, char **argv)
+int	count_words(int argc, char **argv)
 {
 	int	count;
 	int	i;
@@ -42,7 +42,7 @@ static int	count_words(int argc, char **argv)
 /*
 ** Reads an int at *s and moves *s after it. Returns 0 on bad input.
 */
-static int	parse_int(const char **s, int *out)
+int	parse_int(const char **s, int *out)
 {
 	long	value;
 	int		sign;

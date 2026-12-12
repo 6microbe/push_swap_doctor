@@ -7,6 +7,8 @@ pass=0
 fail=0
 VG=""
 if [ "$VALGRIND" = 1 ]; then
+	# debuginfod (Fedora) can hang valgrind on network lookups
+	unset DEBUGINFOD_URLS
 	VG="valgrind -q --leak-check=full --errors-for-leak-kinds=definite,indirect --error-exitcode=42"
 fi
 
@@ -37,8 +39,33 @@ batch() {
 	fi
 }
 
+# run NAME CODE PATTERN BUG ARGS...: ps_doctor starts push_swap itself
+run() {
+	name=$1; code=$2; pattern=$3; bug=$4; shift 4
+	out=$(PS_BUG=$bug PS_DOCTOR_TIMEOUT=1 $VG ./ps_doctor -n ./tests/push_swap "$@" 2>&1)
+	got=$?
+	if [ "$got" = "$code" ] && printf "%s" "$out" | grep -q -- "$pattern"; then
+		ok "$name"
+	else
+		ko "$name (exit $got, wanted $code)"
+	fi
+}
+
+# evalcheck NAME CODE PATTERN BUG: --eval on the fake push_swap
+evalcheck() {
+	name=$1; code=$2; pattern=$3; bug=$4
+	out=$(PS_BUG=$bug PS_DOCTOR_TIMEOUT=5 $VG ./ps_doctor --eval ./tests/push_swap 2>&1)
+	got=$?
+	if [ "$got" = "$code" ] && printf "%s" "$out" | grep -q -- "$pattern"; then
+		ok "$name"
+	else
+		ko "$name (exit $got, wanted $code)"
+	fi
+}
+
 cc -O2 -fwrapv -w -o tests/push_swap tests/fake_push_swap.c || exit 1
 cc -Wall -Wextra -Werror -Iinclude tests/fuzz.c src/core/*.c src/parse/*.c \
+	src/batch/config.c \
 	src/analyze/*.c -o tests/fuzz || exit 1
 
 echo "check mode"
@@ -59,6 +86,23 @@ expect "int overflow"              2 "Error"           ""            2147483648
 expect "int min is fine"           0 "sorted"          ""            -2147483648 0
 expect "pb pa wasted"              0 "pb then pa"      "pb\npa\nsa\n" 2 1 3
 expect "ra rra wasted"             0 "#1 "          "ra\nrra\nsa\n" 2 1 3
+expect "NUL byte in the output"    1 'line 2.*\\0'    "sa\n\\0ra\n"  2 1 3
+expect "Error on stdout"           1 "goes on stderr"  "Error\n"     2 1 3
+expect "bad number is named"       2 '"1a"'            ""            1a 2
+expect "duplicate is named"        2 "1 is there"      ""            1 2 1
+expect "no numbers"                2 "no numbers"      ""            ""
+expect "-n after the numbers"      0 "sorted"          "sa\n"        2 1 3 -n
+expect "moves of each kind"        0 "Moves *sa 1"     "sa\n"        2 1 3
+expect "target for 3 numbers"      0 "Target"          "ra\nrra\nsa\nsa\nsa\n" 2 1 3
+
+echo "run mode (ps_doctor starts push_swap)"
+run "sorted"                       0 "OK, sorted"      ""       3 1 2
+run "crash"                        1 "segmentation"    crash    3 1 2
+run "endless loop"                 1 "no end after 1"  hang     3 1 2
+run "Error on a valid input"       1 "printed Error"   error    3 1 2
+run "endless output"               1 "more than 64 MB" spam     3 1 2
+run "advice on a slow algorithm"   0 "algorithm itself" ""     $(awk 'BEGIN { srand(7); for (i = 1; i <= 100; i++) printf "%d ", int(rand() * 1000000) * 100 + i }')
+out=$(./ps_doctor -n ../ 1 2 2>&1); [ $? = 2 ] && printf "%s" "$out" | grep -q "program itself" && ok "folder instead of push_swap" || ko "folder instead of push_swap"
 
 echo "batch mode"
 batch "good program, 3 numbers"   0 "120 runs\|6 runs" ""      3
@@ -73,7 +117,22 @@ batch "overflow on big numbers"   1 "out of order"   overflow 100 5
 batch "trailing space in output"  1 "line 1"         space   3
 batch "debug text on stderr"      0 "Failed *.*0"    stderr  3
 batch "reads stdin"               0 "Failed *.*0"    stdin   3
+batch "endless output"            1 "more than 64"   spam    3
 out=$(./ps_doctor --batch ./nope 3 2>&1); [ $? = 2 ] && ok "missing program" || ko "missing program"
+out=$(./ps_doctor --batch ./tests 3 2>&1); [ $? = 2 ] && printf "%s" "$out" | grep -q "folder" && ok "folder instead of push_swap" || ko "folder instead of push_swap"
+
+echo "eval mode"
+evalcheck "good program"                0 "All good"             ""
+evalcheck "no error check"              1 "should print Error"   noerr
+evalcheck "Error on stdout"             1 "on stdout"            errout
+evalcheck "Error without new line"      1 "new line"             nonl
+evalcheck "output on sorted input"      1 "should print nothing" sortedout
+evalcheck "crash"                       1 "segmentation"         crash
+if command -v valgrind >/dev/null; then
+	evalcheck "leak"                    1 "definitely lost"      leak
+else
+	echo "  (valgrind not found: leak test skipped)"
+fi
 for args in "0" "abc" "100x" "1001" "100 0" "100 5 7"; do
 	./ps_doctor --batch ./tests/push_swap $args >/dev/null 2>&1
 	[ $? = 2 ] && ok "bad arguments: $args" || ko "bad arguments: $args"
