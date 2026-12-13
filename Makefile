@@ -14,6 +14,7 @@ SRC			= src/main.c src/check/check.c src/check/bench.c \
 			  src/analyze/pass.c src/analyze/pass_mem.c src/analyze/reduce.c \
 			  src/analyze/seg.c src/analyze/chunks.c src/analyze/chunks_cut.c \
 			  src/analyze/chunks_ids.c src/analyze/chunks_merge.c \
+			  src/analyze/window.c \
 			  src/report/chunks.c \
 			  src/report/report.c src/report/color.c src/report/mix.c \
 			  src/report/advice.c src/report/sorted.c \

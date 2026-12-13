@@ -38,6 +38,8 @@
 # define LABEL_MAX 44
 # define CHAR_W 6
 # define C_BIT 0xFFD84A
+# define C_WIN 0x2EC4B6
+# define C_OUT 0x34343F
 
 typedef struct s_viz
 {
@@ -75,6 +77,7 @@ void	draw_labels(t_viz *v, int text);
 int		radix_bit(t_viz *v);
 int		chunk_color(int id);
 void	draw_chunks(t_viz *v);
+int		stack_color(t_viz *v, int rank, int in_a);
 int		bar_color(t_viz *v, int rank);
 int		text_on_bar(t_viz *v, int rank);
 int		ops_per_second(int speed);

@@ -58,7 +58,7 @@ static void	draw_stack(t_viz *v, const t_stack *s, int left)
 		box[3] = TOP + (i + 1) * AREA_H / v->n - box[1];
 		if (box[3] > 3)
 			box[3]--;
-		fill_rect(v, box, bar_color(v, s->v[i]));
+		fill_rect(v, box, stack_color(v, s->v[i], s == &v->ps.a));
 		i++;
 	}
 }

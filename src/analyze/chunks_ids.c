@@ -72,6 +72,7 @@ void	chunks_free(t_chunks *c)
 	c->id = NULL;
 	c->size = NULL;
 	c->k = 0;
+	c->window = 0;
 }
 
 /*

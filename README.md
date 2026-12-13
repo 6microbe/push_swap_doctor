@@ -5,7 +5,7 @@
 <p>
   <img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK">
   <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo">
-  <img src="https://img.shields.io/badge/tests-94%2F94-brightgreen" alt="94 tests">
+  <img src="https://img.shields.io/badge/tests-97%2F97-brightgreen" alt="97 tests">
 </p>
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il montre où tu gaspilles des coups, combien il faut en couper pour 5/5, repère les crashs et les fuites, et rejoue ton tri dans une fenêtre.
@@ -51,8 +51,8 @@ Where you waste moves:
 
 **Fenêtre :** `espace` lecture/pause, `←` `→` pas à pas, `↑` `↓` vitesse, `échap` quitter. Rose = coup gaspillé. Pour un radix de 44 nombres au plus, chaque barre montre son rang en binaire, et le bit de la passe en cours est en jaune.
 
-**Chunks :** si ton push_swap pousse dans B par tranches de rangs, chaque chunk a sa couleur et le haut de la fenêtre affiche « chunk 3 / 5 » et combien de ses nombres sont déjà dans B.
-Rien n'est deviné : sans tranches nettes, c'est « not detected » (une fenêtre glissante n'a pas de chunks), et `--chunks N` impose N tranches égales.
+**Chunks :** chaque chunk a sa couleur, et le haut de la fenêtre affiche « chunk 3 / 5 » et combien de ses nombres sont déjà dans B. **Fenêtre glissante** (`rang <= dans B + k`) : la largeur k est lue dans tes coups, et les nombres que la fenêtre laisse passer sont en turquoise.
+Rien n'est deviné : sinon c'est « not detected », et `--chunks N` impose N tranches égales.
 
 ## Un problème ?
 
@@ -67,6 +67,6 @@ Sinon, ouvre une [issue](https://github.com/6microbe/push_swap_doctor/issues).
 
 ## Pour les curieux
 
-`make test` (94 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
+`make test` (97 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
 
 <p align="center">⭐ Si push_swap doctor t'a fait gagner des points, une étoile fait plaisir.</p>

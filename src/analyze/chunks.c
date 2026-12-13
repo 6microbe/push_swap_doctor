@@ -93,7 +93,10 @@ static void	detect(t_chunks *c, const int *p, int m, int n)
 		return ;
 	k = chunk_cuts(q, m, c->size);
 	if (!chunks_look_real(q, m, c->size, k))
+	{
+		find_window(c, p, q, m);
 		return ;
+	}
 	c->k = k;
 	chunk_ids(c, p, q, m);
 }
@@ -124,7 +127,7 @@ int	find_chunks(const int *ranks, int n, const t_ops *ops, t_report *r)
 	else if (m >= n - 5 && m >= MIN_PUSHED)
 		detect(c, p, m, n);
 	free(p);
-	if (c->k == 0)
+	if (c->k == 0 && c->window == 0)
 		chunks_free(c);
 	return (m >= 0);
 }

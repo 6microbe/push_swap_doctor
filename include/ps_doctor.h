@@ -36,6 +36,7 @@
 # define MIN_MEAN_CHUNK 5
 # define MAX_CHUNKS 100
 # define MAX_ORDER 0.35
+# define MIN_WINDOW 3
 
 enum e_status
 {
@@ -127,8 +128,11 @@ typedef struct s_spot
 }	t_spot;
 
 /*
-** Chunks seen in the pushes to B. id: chunk of each rank, -1 when that
-** number is not pushed before the first pa. end: index of that first pa.
+** What the pushes to B (before the first pa, at index end) show.
+** Chunks (k > 0): id is the chunk of each rank, size the size of each.
+** Sliding window (window > 0): each pb took a number whose order among the
+** pushed ones was at most (pushed so far) + window; id is that order.
+** id is -1 for a number not pushed before the first pa.
 */
 typedef struct s_chunks
 {
@@ -137,7 +141,7 @@ typedef struct s_chunks
 	int	k;
 	int	end;
 	int	forced;
-	int	expected;
+	int	window;
 }	t_chunks;
 
 typedef struct s_report
@@ -259,6 +263,7 @@ int			merge_chunks(int *cut, int k);
 int			chunks_look_real(const int *q, int m, const int *cut, int k);
 void		chunk_ids(t_chunks *c, const int *p, const int *q, int m);
 void		forced_chunks(t_chunks *c, int n, int k);
+void		find_window(t_chunks *c, const int *p, const int *q, int m);
 void		chunks_free(t_chunks *c);
 void		print_chunks(const t_report *r);
 int			chunks_expected(void);

@@ -69,12 +69,16 @@ static void	print_sizes(const t_chunks *c)
 }
 
 /*
-** "Chunks" line: what the pushes to B show. Only when it is clear, or when
-** asked: then "not detected" is said rather than a guess.
+** "Chunks" line, or "Window" for a sliding window: what the pushes to B
+** show. Only when it is clear, or when asked: then "not detected" is said
+** rather than a guess.
 */
 void	print_chunks(const t_report *r)
 {
-	if (r->ch.k == 0 && chunks_expected())
+	if (r->ch.window)
+		out("Window      sliding, %d wide: pb when rank <= (numbers in B) + "
+			"%d (rank 0 = smallest)\n", r->ch.window, r->ch.window);
+	if (r->ch.k == 0 && r->ch.window == 0 && chunks_expected())
 		out("Chunks      " DIM "not detected: no clear rank ranges in the "
 			"pushes to B" RESET "\n");
 	if (r->ch.k == 0)
