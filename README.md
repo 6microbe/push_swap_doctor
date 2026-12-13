@@ -67,6 +67,6 @@ Sinon, ouvre une [issue](https://github.com/6microbe/push_swap_doctor/issues).
 
 ## Pour les curieux
 
-`make test` (97 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
+`make test` (97 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
 
 <p align="center">⭐ Si push_swap doctor t'a fait gagner des points, une étoile fait plaisir.</p>
