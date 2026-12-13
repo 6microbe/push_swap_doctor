@@ -1,6 +1,6 @@
 # push_swap doctor
 
-> Fait par **Microbe** (`6microbe`) pour les étudiants de 42 · projet étudiant, non officiel.
+> Fait par **Microbe** (`abouchbo`) pour les étudiants de 42 · projet étudiant, non officiel.
 
 <p>
   <img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK">
