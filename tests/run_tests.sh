@@ -111,6 +111,8 @@ expect "pb pb pa pa: one spot"     0 "2 times in a row" "pb\npb\npa\npa\nsa\n" 2
 expect "pb pa pb pa: one spot"     0 "2 times in a row" "pb\npa\npb\npa\nsa\n" 2 1 3
 expect "ra rra wasted"             0 "#1 "          "ra\nrra\nsa\n" 2 1 3
 expect "NUL byte in the output"    1 'line 2.*\\0'    "sa\n\\0ra\n"  2 1 3
+expect "terminal codes shown, not run" 1 'line 2.*\\x1B\[2J' "sa\n\\033[2J\n" 2 1 3
+expect "non-ASCII byte as \\xNN"  1 '"\\xE9"'        "sa\n\\0351\n" 2 1 3
 expect "Error on stdout"           1 "goes on stderr"  "Error\n"     2 1 3
 expect "bad number is named"       2 '"1a"'            ""            1a 2
 expect "duplicate is named"        2 "1 is there"      ""            1 2 1

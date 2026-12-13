@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include <stdlib.h>
+#include <sys/time.h>
 #include "ps_doctor.h"
 
 /*
@@ -39,4 +40,15 @@ int	timeout_s(void)
 	if (env && parse_count(env, &value))
 		return (value);
 	return (TIMEOUT_S);
+}
+
+/*
+** The time now, in milliseconds.
+*/
+long	now_ms(void)
+{
+	struct timeval	tv;
+
+	gettimeofday(&tv, NULL);
+	return (tv.tv_sec * 1000L + tv.tv_usec / 1000);
 }

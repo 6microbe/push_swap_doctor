@@ -19,36 +19,6 @@
 #define RED "\033[31m"
 #define RESET "\033[0m"
 
-/*
-** Shows a bad line with its invisible characters, like "sa\r" or "sa ".
-*/
-void	print_bad_line(const char *text, int line)
-{
-	const char	*s;
-	int			len;
-	int			i;
-
-	if (line < 0)
-	{
-		fprintf(stderr, "Error: out of memory\n");
-		return ;
-	}
-	s = line_at(text, line, &len);
-	fprintf(stderr, "Error: line %d is not a push_swap operation: \"", line);
-	i = -1;
-	while (++i < len && i < 40)
-	{
-		if (s[i] == '\r' || s[i] == '\t' || s[i] == NUL_MARK)
-			fprintf(stderr, "\\%c",
-				"rt0"[(s[i] == '\t') + 2 * (s[i] == NUL_MARK)]);
-		else
-			fputc(s[i], stderr);
-	}
-	fprintf(stderr, "\"\n(one operation per line, nothing else)\n");
-	if (!strncmp(s, "Error", 5))
-		fprintf(stderr, "Error goes on stderr: write(2, \"Error\\n\", 6)\n");
-}
-
 static int	report_text(int *values, int n, const char *text, int mode)
 {
 	t_ops		ops;

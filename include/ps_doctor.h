@@ -454,6 +454,7 @@ void		collect_output(pid_t pid, int *fds, t_exec *ex);
 char		*buf_text(t_ops *buf);
 int			parse_count(const char *s, int *out);
 int			timeout_s(void);
+long		now_ms(void);
 int			run_all(t_batch *b);
 int			run_program(const char *path, const int *values, int n,
 				t_exec *ex);

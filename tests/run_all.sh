@@ -1,24 +1,27 @@
 #!/bin/bash
 # Full battery of push_swap_doctor, to run before each release.
 #   tests/run_all.sh [path/to/push_swap]     (default: ../push_swap/push_swap)
-# FULL=1 also runs make test under valgrind (slow, about 2 min).
-# Needs: make, cc, python3. Optional: valgrind, norminette.
+# FULL=1 also runs make test under valgrind (slow, about 3 min).
+# Each test has a timeout (TO seconds, 120 by default): a hang is a KO.
+# Needs: make, cc, python3, timeout. Optional: valgrind, norminette.
 
 cd "$(dirname "$0")/.." || exit 1
 PS=${1:-../push_swap/push_swap}
 TMP=$(mktemp -d)
 trap 'chmod -R u+w "$TMP"; rm -rf "$TMP"' EXIT
 unset DEBUGINFOD_URLS NO_COLOR
-pass=0; fail=0; skip=0
+pass=0; fail=0; skip=0; START=$(date +%s)
+TO=${TO:-120}
 
 ok()   { pass=$((pass + 1)); printf "  \033[32mOK\033[0m  %s\n" "$1"; }
 ko()   { fail=$((fail + 1)); printf "  \033[31mKO\033[0m  %s\n" "$1"; }
 sk()   { skip=$((skip + 1)); printf "  \033[33m--\033[0m  %s (skipped: %s)\n" "$1" "$2"; }
 part() { printf "\n\033[35m%s\033[0m\n" "$1"; }
 
-# t NAME CODE PATTERN COMMAND: runs COMMAND in a shell; CODE "-" = any
+# t NAME CODE PATTERN COMMAND: runs COMMAND in a shell, at most TO
+# seconds (exit 124 then); CODE "-" = any
 t() {
-	out=$(eval "$4" 2>&1)
+	out=$(timeout -k 5 "$TO" bash -c "$4" 2>&1)
 	got=$?
 	if { [ "$2" = - ] || [ "$got" = "$2" ]; } \
 		&& printf "%s" "$out" | grep -q -- "$3"; then
@@ -30,17 +33,21 @@ t() {
 }
 
 rand() { python3 -c "import random,sys; print(*random.sample(range(-2**31, 2**31), int(sys.argv[1])))" "$1"; }
+now() { date +%s.%N; }
+since() { python3 -c "import sys; print('%.2f' % (float(sys.argv[2]) - float(sys.argv[1])))" "$1" "$(now)"; }
 
 # same NAME ARGS...: ps_doctor and the independent checker agree
 same() {
 	name=$1; shift
-	"$PS" "$@" > "$TMP/ops" 2>/dev/null
-	ref=$(python3 tests/ref_checker.py "$@" < "$TMP/ops")
-	got=$(./ps_doctor -n "$@" < "$TMP/ops" 2>&1)
+	timeout 60 "$PS" "$@" > "$TMP/ops" 2>/dev/null
+	ref=$(timeout 60 python3 tests/ref_checker.py "$@" < "$TMP/ops")
+	t0=$(now)
+	got=$(timeout 60 ./ps_doctor -n "$@" < "$TMP/ops" 2>&1)
 	code=$?
+	dt=$(since "$t0")
 	ops=$(printf "%s" "$got" | sed -n 's/^Operations *//p')
 	if [ "$ref" = "OK ${ops:-0}" ] && [ "$code" = 0 ]; then
-		ok "$name ($ref)"
+		ok "$name ($ref, ps_doctor ${dt} s)"
 	elif [ "${ref%% *}" = KO ] && [ "$code" = 1 ]; then
 		ok "$name (both KO)"
 	else
@@ -69,7 +76,7 @@ part "Your push_swap vs an independent checker ($PS)"
 if [ ! -x "$PS" ]; then
 	sk "real push_swap" "$PS not found"
 else
-	for n in 3 5 100 500; do
+	for n in 3 5 100 500 1000 5000; do
 		same "$n random" $(rand $n)
 		same "$n sorted" $(seq 1 $n)
 		same "$n reversed" $(seq $n -1 1)
@@ -81,6 +88,9 @@ else
 	for i in $(seq 1 20); do
 		same "random size, run $i" $(rand $(( (RANDOM % 600) + 1 )))
 	done
+	ARG=$(rand 5000)
+	t "run mode: ps_doctor launches it on 5000 numbers" 0 "Numbers     5000" \
+		"./ps_doctor -n $PS $ARG"
 fi
 
 # ------------------------------------------------------------ inputs
@@ -124,6 +134,14 @@ int main(void){printf("Error\n");return 1;}'
 mk errerr  '#include <unistd.h>
 int main(void){write(2,"Error\n",6);return 1;}'
 mk silent  'int main(void){return 0;}'
+mk forker  '#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+int main(int c,char**v){if(c>2&&atoi(v[1])>atoi(v[2]))printf("sa\n");fflush(stdout);if(!fork())sleep(5);}'
+mk esc     '#include <stdio.h>
+int main(void){printf("sa\n\033[2J\033[31mHACK\n");}'
+mk bytes   '#include <unistd.h>
+int main(void){unsigned char b[4096];unsigned x=12345;for(int i=0;i<4096;i++){x=x*1103515245+12345;b[i]=x>>16;}write(1,b,4096);}'
 mk leak    '#include <stdio.h>
 #include <stdlib.h>
 static void *volatile p;
@@ -139,6 +157,12 @@ t "run: Error on stdout"  1 "printed Error on a valid"     "./ps_doctor -n $B/er
 t "pipe: Error on stdout" 1 "Error goes on stderr"         "$B/errout | ./ps_doctor -n 2 1"
 t "run: Error on stderr"  1 "printed Error on a valid"     "./ps_doctor -n $B/errerr 2 1"
 t "run: prints nothing"   1 "push_swap printed nothing"    "./ps_doctor -n $B/silent 2 1"
+t "run: child keeps the output open" 0 "OK, sorted" "./ps_doctor -n $B/forker 2 1"
+t "batch: child keeps the output open" 0 "Failed      0" "./ps_doctor --batch $B/forker 2 1"
+t "run: terminal codes shown, not run" 1 'x1B\[2J' "./ps_doctor -n $B/esc 2 1"
+t "run: random bytes"     1 "line 1 is not"                "./ps_doctor -n $B/bytes 3 2 1"
+t "pipe: random bytes"    1 "line 1 is not"                "$B/bytes | ./ps_doctor -n 3 2 1"
+t "batch: random bytes"   1 "not an operation\|is not"     "./ps_doctor --batch $B/bytes 5 2"
 t "pipe: prints nothing"  1 "did push_swap crash or print" "$B/silent | ./ps_doctor -n 2 1"
 t "pipe: segfault (crash hidden by the pipe)" 1 "still in B" "$B/segv | ./ps_doctor -n 3 2 1"
 t "pipe: endless loop"    124 "Still waiting"     "timeout 3 sh -c '$B/loop | ./ps_doctor -n 3 2 1'"
@@ -170,6 +194,30 @@ if [ -x "$PS" ]; then
 	rm -f ps_eval_fail.txt
 fi
 
+# A push_swap folder with any name, paths with spaces
+if [ -x "$PS" ]; then
+	D="$TMP/mon projet à moi"; mkdir -p "$D"; cp "$PS" "$D/push_swap"
+	t "folder with any name and spaces (run)" 0 "OK, sorted" "./ps_doctor -n '$D' 3 2 1"
+	t "program path with spaces (run)" 0 "OK, sorted" "./ps_doctor -n '$D/push_swap' 5 1 4 2 3"
+	t "folder with spaces (batch)" 0 "Worst" "./ps_doctor --batch '$D' 100 5"
+	t "folder with spaces (eval)" - "Errors\|Error" "./ps_doctor --eval '$D'"
+	t "pipe from a path with spaces" 0 "OK, sorted" "'$D/push_swap' 3 1 2 | ./ps_doctor -n 3 1 2"
+	rm -f ps_eval_fail.txt "$D/ps_eval_fail.txt"
+fi
+
+# ps_doctor itself cloned into a folder with another name and spaces
+part "Build elsewhere, and without X11"
+C="$TMP/copie libre/doctor à moi"; mkdir -p "$C"
+cp -r Makefile src include tests x11 "$C/"
+[ -f mlx/Makefile.mk ] && mkdir "$C/mlx" && cp mlx/* "$C/mlx/" 2> /dev/null && rm -f "$C/mlx/"*.o "$C/mlx/"*.a
+t "make in a folder with spaces" 0 "ps_doctor ready" "cd '$C' && make 2>&1"
+t "that ps_doctor works" 0 "OK, sorted" "'$C/ps_doctor' -n '$C/tests/push_swap' 3 2 1"
+t "make X11_MODE=none (no X11)" 0 "WITHOUT the window" "cd '$C' && make X11_MODE=none 2>&1"
+t "no X11: -n works" 0 "OK, sorted" "'$C/ps_doctor' -n '$C/tests/push_swap' 3 2 1"
+t "no X11: without -n, report and no crash" 0 "OK, sorted" "'$C/ps_doctor' '$C/tests/push_swap' 3 2 1"
+t "no screen (DISPLAY unset): no crash, no hang" 0 "OK, sorted" \
+	"env -u DISPLAY -u WAYLAND_DISPLAY ./ps_doctor tests/push_swap 3 2 1"
+
 # ------------------------------------------------------------ colors
 part "Colors"
 t "no colors in a pipe" - "^0$" "./ps_doctor -n 1 2 < /dev/null | grep -c $'\033'"
@@ -189,6 +237,7 @@ while True:
         break
     out += d
 print(out.count(b"\x1b"))'; }
+export -f pty
 t "colors in a terminal" 0 "^[1-9]" "pty"
 t "NO_COLOR in a terminal" 0 "^0$" "NO_COLOR=1 pty"
 
@@ -199,7 +248,7 @@ speed() {
 	s=$(python3 -c '
 import subprocess, sys, time
 t = time.time()
-r = subprocess.run(sys.argv[2:], stdin=open(sys.argv[1]),
+r = subprocess.run(sys.argv[2:], stdin=open(sys.argv[1]), timeout=60,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 print("%.2f %d" % (time.time() - t, r.returncode))' "$TMP/big" ./ps_doctor -n "$@")
 	if [ "${s#* }" -le 1 ] && python3 -c "import sys; sys.exit(not $max > ${s% *})"; then
@@ -230,13 +279,25 @@ else
 	t "run mode, segfault"    0 "crashed" "$VG ./ps_doctor -n $B/segv 3 2 1; [ \$? != 42 ]"
 	t "batch, 20 runs"        0 "Worst" "$VG ./ps_doctor --batch tests/push_swap 50 20; [ \$? != 42 ]"
 	t "bad number"            0 "not an int" "$VG ./ps_doctor -n 1 2a < /dev/null; [ \$? != 42 ]"
+	ARG=$(rand 500)
+	t "run mode, 500 random" 0 "Result" "$VG ./ps_doctor -n tests/push_swap $ARG; [ \$? != 42 ]"
+	for a in quick2 turk:both radix; do
+		t "pipe mode, 500, fake $a" 0 "Result" \
+			"PS_ALGO=$a tests/push_swap $ARG | $VG ./ps_doctor -n $ARG; [ \$? != 42 ]"
+	done
+	t "pipe mode, 500, chunks" 0 "Result" \
+		"PS_CHUNKS=5 tests/push_swap $ARG | $VG ./ps_doctor -n $ARG; [ \$? != 42 ]"
+	if [ -x "$PS" ]; then
+		t "your push_swap, 500" 0 "Result" "$VG ./ps_doctor -n $PS $ARG; [ \$? != 42 ]"
+	fi
+	t "batch, 500 numbers x 3" 0 "Worst" "$VG ./ps_doctor --batch tests/push_swap 500 3; [ \$? != 42 ]"
 	if [ "$FULL" = 1 ]; then
-		t "make test under valgrind" - " 0 failed" "VALGRIND=1 make test 2>&1 | tail -1"
+		TO=600 t "make test under valgrind" - " 0 failed" "VALGRIND=1 make test 2>&1 | tail -1"
 	else
 		sk "make test under valgrind" "set FULL=1"
 	fi
 fi
 rm -f ps_eval_fail.txt
 
-printf "\n%d passed, %d failed, %d skipped\n" "$pass" "$fail" "$skip"
+printf "\n%d passed, %d failed, %d skipped, in %d s\n" "$pass" "$fail" "$skip" $(( $(date +%s) - START ))
 [ "$fail" = 0 ]

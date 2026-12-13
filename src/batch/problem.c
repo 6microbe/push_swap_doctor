@@ -48,8 +48,8 @@ void	print_hint(int problem)
 		out("            find the line: valgrind ./push_swap <numbers>\n"
 			"            or build with -g -fsanitize=address\n");
 	else if (problem == P_TIMEOUT)
-		out("            a loop never ends: check the stop condition of\n"
-			"            your loops (PS_DOCTOR_TIMEOUT=30 if it is slow)\n");
+		out("            an endless loop, or just too slow: check the stop\n"
+			"            condition of your loops (or PS_DOCTOR_TIMEOUT=30)\n");
 	else if (problem == P_ERROR && options()->count)
 		out("            does your push_swap know%s? These options\n"
 			"            are in the new subject only\n", flags_text());

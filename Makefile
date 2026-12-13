@@ -5,7 +5,7 @@ CC			= cc
 CFLAGS		= -Wall -Wextra -Werror -std=gnu17
 INC			= -Iinclude
 
-SRC			= src/main.c src/check/check.c src/check/bench.c \
+SRC			= src/main.c src/check/check.c src/check/bad_line.c src/check/bench.c \
 			  src/core/stack.c src/core/apply.c src/core/ops_list.c \
 			  src/core/ranks.c src/core/program.c src/core/options.c \
 			  src/parse/numbers.c src/parse/ops.c src/parse/read.c \

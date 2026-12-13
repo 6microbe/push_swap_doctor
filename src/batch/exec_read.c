@@ -14,17 +14,8 @@
 #include <signal.h>
 #include <string.h>
 #include <unistd.h>
-#include <sys/time.h>
 #include <sys/wait.h>
 #include "ps_doctor.h"
-
-static long	now_ms(void)
-{
-	struct timeval	tv;
-
-	gettimeofday(&tv, NULL);
-	return (tv.tv_sec * 1000L + tv.tv_usec / 1000);
-}
 
 /*
 ** Returns 1 while there is more to read, 0 at the end of the stream.
@@ -39,33 +30,52 @@ static int	read_once(int fd, t_ops *buf)
 }
 
 /*
+** Waits at most 100 ms for output. Returns 1 when there is some, 0 to wait
+** again, -1 when time is up, -2 when push_swap has ended but its output is
+** still open (a child it started keeps it): what it printed is all there is.
+*/
+static int	poll_slice(struct pollfd *p, long end, pid_t pid)
+{
+	siginfo_t	info;
+	long		left;
+
+	left = end - now_ms();
+	if (left <= 0)
+		return (-1);
+	if (left > 100)
+		left = 100;
+	if (poll(p, 2, left) > 0)
+		return (1);
+	memset(&info, 0, sizeof(info));
+	if (waitid(P_PID, pid, &info, WEXITED | WNOHANG | WNOWAIT) == 0
+		&& info.si_pid == pid)
+		return (-2);
+	return (0);
+}
+
+/*
 ** Reads stdout and stderr until both are closed. Returns 0 on timeout.
 */
-static int	read_both(int *fds, t_ops *bufs, long end)
+static int	read_both(int *fds, t_ops *bufs, long end, pid_t pid)
 {
 	struct pollfd	p[2];
-	int				left;
 	int				i;
+	int				r;
 
 	memset(p, 0, sizeof(p));
 	p[0].fd = fds[0];
 	p[1].fd = fds[1];
 	p[0].events = POLLIN;
 	p[1].events = POLLIN;
-	left = 2;
-	while (left > 0 && bufs[0].count < MAX_OUTPUT)
+	while ((p[0].fd >= 0 || p[1].fd >= 0) && bufs[0].count < MAX_OUTPUT)
 	{
-		if (now_ms() >= end || poll(p, 2, end - now_ms()) <= 0)
-			return (0);
+		r = poll_slice(p, end, pid);
+		if (r < 0)
+			return (r == -2);
 		i = -1;
-		while (++i < 2)
-		{
+		while (r && ++i < 2)
 			if (p[i].fd >= 0 && p[i].revents && !read_once(p[i].fd, &bufs[i]))
-			{
 				p[i].fd = -1;
-				left--;
-			}
-		}
 	}
 	return (1);
 }
@@ -98,7 +108,7 @@ void	collect_output(pid_t pid, int *fds, t_exec *ex)
 	memset(bufs, 0, sizeof(bufs));
 	status = 0;
 	end = now_ms() + timeout_s() * 1000L;
-	ex->timed_out = !read_both(fds, bufs, end);
+	ex->timed_out = !read_both(fds, bufs, end, pid);
 	ex->too_big = bufs[0].count >= MAX_OUTPUT;
 	if (ex->timed_out || ex->too_big)
 		kill(pid, SIGKILL);
