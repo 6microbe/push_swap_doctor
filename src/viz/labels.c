@@ -94,9 +94,8 @@ static void	label_stack(t_viz *v, const t_stack *s, int left, int text)
 		xy[0] = left + 6;
 		xy[1] = TOP + i * AREA_H / v->n + AREA_H / v->n / 2 + 5;
 		color = C_TEXT;
-		if (s->v[i] * 2 >= v->n && (s->v[i] + 1) * HALF_W / v->n
-			> CHAR_W * (2 * v->bits + 4))
-			color = BG;
+		if ((s->v[i] + 1) * HALF_W / v->n > CHAR_W * (2 * v->bits + 4))
+			color = text_on_bar(v, s->v[i]);
 		if (!text)
 			bit_box(v, xy);
 		else

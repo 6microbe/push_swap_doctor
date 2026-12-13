@@ -90,3 +90,25 @@ int	is_folder(const char *path)
 
 	return (stat(path, &st) == 0 && S_ISDIR(st.st_mode));
 }
+
+/*
+** Writes the options in av from av[1]. Returns how many: the numbers go
+** after them. With copy, each one is a strdup (freed with free_argv).
+*/
+int	put_flags(char **av, int copy)
+{
+	t_opts	*o;
+	int		i;
+
+	o = options();
+	i = -1;
+	while (++i < o->count)
+	{
+		av[i + 1] = o->flags[i];
+		if (copy)
+			av[i + 1] = strdup(o->flags[i]);
+		if (!av[i + 1])
+			return (-1);
+	}
+	return (o->count);
+}

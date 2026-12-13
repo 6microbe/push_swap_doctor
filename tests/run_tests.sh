@@ -51,6 +51,23 @@ run() {
 	fi
 }
 
+# chunks NAME WANT PATTERN MODE SIZE SEED [OPTIONS]: chunk detection on the
+# fake push_swap (PS_CHUNKS=MODE). WANT: has (PATTERN in the report) or
+# none (no chunk count, and still sorted). Fixed seeds: never flaky.
+chunks() {
+	name=$1; want=$2; pattern=$3; mode=$4; size=$5; seed=$6; shift 6
+	nums=$(awk -v n="$size" -v s="$seed" 'BEGIN { srand(s); for (i = 1; i <= n; i++) printf "%d ", int(rand() * 1000000) * 1000 + i }')
+	out=$(PS_CHUNKS=$mode $VG ./ps_doctor -n ./tests/push_swap "$@" $nums 2>&1)
+	if [ "$want" = has ] && printf "%s" "$out" | grep -q -- "$pattern"; then
+		ok "$name"
+	elif [ "$want" = none ] && printf "%s" "$out" | grep -q "OK, sorted" \
+		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]"; then
+		ok "$name"
+	else
+		ko "$name"
+	fi
+}
+
 # evalcheck NAME CODE PATTERN BUG [OPTIONS]: --eval on the fake push_swap
 evalcheck() {
 	name=$1; code=$2; pattern=$3; bug=$4; shift 4
@@ -160,6 +177,23 @@ evalcheck "option in eval"          0 "All good"              flags --complex
 evalcheck "eval: --bench may use stderr" 0 "All good"         flags --bench
 evalcheck "eval: option unknown"    1 "printed Error"         ""    --complex
 rm -f ps_worst.txt ps_eval_fail.txt
+
+echo "chunks (seen from the moves only)"
+chunks "3 chunks, 100 numbers"        has  "Chunks      3 of about 33 numbers"  3      100 1
+chunks "5 chunks, 100 numbers"        has  "Chunks      5 of about 20 numbers"  5      100 2
+chunks "8 chunks, 100 numbers"        has  "Chunks      8 of about 12 numbers"  8      100 3
+chunks "11 chunks, 100 numbers"       has  "Chunks      11 "                   11     100 4
+chunks "11 chunks, 500 numbers"       has  "Chunks      11 of about 45 numbers" 11     500 5
+chunks "5 chunks, rb for half"        has  "Chunks      5 of about 100 numbers" 5:half 500 6
+chunks "uneven chunks, 100 numbers"   has  "Chunks      5: 10 25 15 35 15 numbers"   irr 100 7
+chunks "uneven chunks, 500 numbers"   has  "Chunks      5: 50 125 75 175 75 numbers" irr 500 8
+chunks "sliding window: no chunks"    none ""  window 100 9
+chunks "sliding window, 500: none"    none ""  window 500 10
+chunks "selection sort: no chunks"    none ""  ""     100 11
+chunks "too few numbers: no guess"    none ""  5      40  12
+chunks "--chunks 4 forced"            has  "Chunks      4 of about 25 numbers (from --chunks)" "" 100 13 --chunks 4
+PS_BUG=flags chunks "medium but none: said"  has "Chunks      not detected" window 100 14 --medium
+out=$(./ps_doctor -n ./tests/push_swap --chunks 0 3 2 1 2>&1); [ $? = 2 ] && ok "--chunks 0 refused" || ko "--chunks 0 refused"
 
 echo "analyzer fuzz (rewrite must end in the same state and never be longer)"
 res=$(awk -v SEED=42 -v COUNT=3000 -f tests/gen_cases.awk | ./tests/fuzz \

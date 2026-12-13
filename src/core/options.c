@@ -33,7 +33,28 @@ static int	is_ps_flag(const char *s)
 }
 
 /*
-** Takes the push_swap options out of argv. Returns the new argc.
+** --chunks N, an option of ps_doctor itself: how many chunks to show.
+*/
+static int	take_chunks(t_opts *o, char **argv, int in, int argc)
+{
+	const char	*s;
+	int			n;
+
+	if (strcmp(argv[in], "--chunks") || in + 1 >= argc)
+		return (0);
+	s = argv[in + 1];
+	n = 0;
+	while (*s >= '0' && *s <= '9' && n <= MAX_CHUNKS)
+		n = n * 10 + *s++ - '0';
+	if (*s || n < 1 || n > MAX_CHUNKS)
+		return (0);
+	o->chunks = n;
+	return (1);
+}
+
+/*
+** Takes the push_swap options (and --chunks N) out of argv.
+** Returns the new argc.
 */
 int	take_flags(int argc, char **argv)
 {
@@ -46,7 +67,9 @@ int	take_flags(int argc, char **argv)
 	out = 1;
 	while (in < argc)
 	{
-		if (is_ps_flag(argv[in]) && o->count < MAX_FLAGS)
+		if (take_chunks(o, argv, in, argc))
+			in++;
+		else if (is_ps_flag(argv[in]) && o->count < MAX_FLAGS)
 		{
 			o->flags[o->count++] = argv[in];
 			o->bench |= !strcmp(argv[in], "--bench");
@@ -76,26 +99,4 @@ const char	*flags_text(void)
 	while (++i < o->count && len < (int) sizeof(text) - 1)
 		len += snprintf(text + len, sizeof(text) - len, " %s", o->flags[i]);
 	return (text);
-}
-
-/*
-** Writes the options in av from av[1]. Returns how many: the numbers go
-** after them. With copy, each one is a strdup (freed with free_argv).
-*/
-int	put_flags(char **av, int copy)
-{
-	t_opts	*o;
-	int		i;
-
-	o = options();
-	i = -1;
-	while (++i < o->count)
-	{
-		av[i + 1] = o->flags[i];
-		if (copy)
-			av[i + 1] = strdup(o->flags[i]);
-		if (!av[i + 1])
-			return (-1);
-	}
-	return (o->count);
 }

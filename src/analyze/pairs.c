@@ -104,4 +104,5 @@ void	report_free(t_report *r)
 	r->spots = NULL;
 	r->nspots = 0;
 	r->spots_cap = 0;
+	chunks_free(&r->ch);
 }

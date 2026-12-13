@@ -13,15 +13,35 @@
 #include "mlx.h"
 #include "viz.h"
 
-static int	bar_color(int rank, int n)
+/*
+** One color per chunk when chunks are seen, else from blue (small) to
+** yellow (big).
+*/
+int	bar_color(t_viz *v, int rank)
 {
 	int	t;
 
+	if (v->r->ch.k && v->r->ch.id[rank] >= 0)
+		return (chunk_color(v->r->ch.id[rank]));
 	t = 255;
-	if (n > 1)
-		t = rank * 255 / (n - 1);
+	if (v->n > 1)
+		t = rank * 255 / (v->n - 1);
 	return (((60 + t * 195 / 255) << 16) | ((90 + t / 2) << 8)
 		| (255 - t * 3 / 4));
+}
+
+/*
+** Dark text on a light bar, light text on a dark one.
+*/
+int	text_on_bar(t_viz *v, int rank)
+{
+	int	c;
+
+	c = bar_color(v, rank);
+	if (((c >> 16) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000
+		> 150)
+		return (BG);
+	return (C_TEXT);
 }
 
 static void	draw_stack(t_viz *v, const t_stack *s, int left)
@@ -38,7 +58,7 @@ static void	draw_stack(t_viz *v, const t_stack *s, int left)
 		box[3] = TOP + (i + 1) * AREA_H / v->n - box[1];
 		if (box[3] > 3)
 			box[3]--;
-		fill_rect(v, box, bar_color(s->v[i], v->n));
+		fill_rect(v, box, bar_color(v, s->v[i]));
 		i++;
 	}
 }

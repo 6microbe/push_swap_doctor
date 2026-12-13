@@ -71,6 +71,7 @@ static int	finish(const int *ranks, int n, const t_ops *ops, t_report *r)
 		return (0);
 	r->sorted = is_sorted(&end);
 	ps_free(&end);
+	find_chunks(ranks, n, ops, r);
 	return (1);
 }
 

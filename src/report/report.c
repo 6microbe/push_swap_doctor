@@ -80,6 +80,7 @@ void	print_report(const int *ranks, int n, const t_ops *ops,
 	out("Numbers     %d\nOperations  %d\n", n, ops->count);
 	print_mix(ops);
 	print_strategy();
+	print_chunks(r);
 	out("Result      ");
 	if (r->sorted)
 		out(GREEN "OK" RESET ", sorted\n");

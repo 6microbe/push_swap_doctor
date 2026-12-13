@@ -31,6 +31,11 @@
 # define MAX_OUTPUT 67108864
 # define NUL_MARK 1
 # define MAX_FLAGS 8
+# define MIN_CHUNK 3
+# define MIN_PUSHED 60
+# define MIN_MEAN_CHUNK 5
+# define MAX_CHUNKS 100
+# define MAX_ORDER 0.35
 
 enum e_status
 {
@@ -88,6 +93,7 @@ typedef struct s_opts
 	char	*flags[MAX_FLAGS];
 	int		count;
 	int		bench;
+	int		chunks;
 	char	strategy[64];
 	char	disorder[24];
 }	t_opts;
@@ -120,15 +126,30 @@ typedef struct s_spot
 	int	kind;
 }	t_spot;
 
+/*
+** Chunks seen in the pushes to B. id: chunk of each rank, -1 when that
+** number is not pushed before the first pa. end: index of that first pa.
+*/
+typedef struct s_chunks
+{
+	int	*id;
+	int	*size;
+	int	k;
+	int	end;
+	int	forced;
+	int	expected;
+}	t_chunks;
+
 typedef struct s_report
 {
-	t_ops	best;
-	t_spot	*spots;
-	int		nspots;
-	int		spots_cap;
-	int		saved;
-	int		sorted;
-	int		piped;
+	t_ops		best;
+	t_spot		*spots;
+	int			nspots;
+	int			spots_cap;
+	int			saved;
+	int			sorted;
+	int			piped;
+	t_chunks	ch;
 }	t_report;
 
 typedef struct s_seg
@@ -231,6 +252,16 @@ void		pass_free(t_pass *p);
 int			add_spot(t_report *r, int index, int saved, int kind);
 void		report_free(t_report *r);
 int			grade(int n, int count, char *out);
+int			find_chunks(const int *ranks, int n, const t_ops *ops,
+				t_report *r);
+int			chunk_cuts(const int *q, int m, int *cut);
+int			merge_chunks(int *cut, int k);
+int			chunks_look_real(const int *q, int m, const int *cut, int k);
+void		chunk_ids(t_chunks *c, const int *p, const int *q, int m);
+void		forced_chunks(t_chunks *c, int n, int k);
+void		chunks_free(t_chunks *c);
+void		print_chunks(const t_report *r);
+int			chunks_expected(void);
 
 /* check */
 int			check_pipe(int *values, int n, int window);

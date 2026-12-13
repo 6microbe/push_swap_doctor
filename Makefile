@@ -12,7 +12,9 @@ SRC			= src/main.c src/check/check.c src/check/bench.c \
 			  src/parse/explain.c \
 			  src/analyze/analyze.c src/analyze/grade.c src/analyze/pairs.c \
 			  src/analyze/pass.c src/analyze/pass_mem.c src/analyze/reduce.c \
-			  src/analyze/seg.c \
+			  src/analyze/seg.c src/analyze/chunks.c src/analyze/chunks_cut.c \
+			  src/analyze/chunks_ids.c src/analyze/chunks_merge.c \
+			  src/report/chunks.c \
 			  src/report/report.c src/report/color.c src/report/mix.c \
 			  src/report/advice.c src/report/sorted.c \
 			  src/batch/batch.c src/batch/batch_run.c src/batch/buffer.c \
@@ -23,7 +25,8 @@ SRC			= src/main.c src/check/check.c src/check/bench.c \
 			  src/eval/eval_main.c src/eval/eval_cases.c src/eval/eval_judge.c \
 			  src/eval/eval_leaks.c src/eval/eval_save.c
 SRC_WIN		= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
-			  src/viz/control.c src/viz/keys.c src/viz/labels.c
+			  src/viz/control.c src/viz/keys.c src/viz/labels.c \
+			  src/viz/chunks_hud.c
 SRC_NOWIN	= src/viz_none/viz_none.c
 
 # ---------------------------------------------------------------------------

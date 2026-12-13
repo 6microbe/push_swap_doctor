@@ -6,6 +6,7 @@
 **   space     prints "ra " with a trailing space
 **   stderr    prints debug text on stderr (still a correct program)
 **   stdin     tries to read stdin first (still a correct program)
+** PS_CHUNKS sorts by chunks instead (see chunk_sort): N, N:half, irr, window.
 **   flags     knows --simple, --medium, --complex, --adaptive and --bench
 **             (new subject). Without it, an option is an Error. */
 #include <ctype.h>
@@ -103,6 +104,109 @@ static int take_flags(int argc, char **argv)
 	return (argc);
 }
 
+/* Stacks are arrays, top first. */
+static void rot(int *s, int n, int rev)
+{
+	int t;
+
+	if (n < 2)
+		return ;
+	if (rev)
+	{
+		t = s[n - 1];
+		memmove(s + 1, s, sizeof(int) * (n - 1));
+		s[0] = t;
+		return ;
+	}
+	t = s[0];
+	memmove(s, s + 1, sizeof(int) * (n - 1));
+	s[n - 1] = t;
+}
+
+static void push(int *from, int *nf, int *to, int *nt, const char *op)
+{
+	memmove(to + 1, to, sizeof(int) * *nt);
+	to[0] = from[0];
+	(*nt)++;
+	(*nf)--;
+	memmove(from, from + 1, sizeof(int) * *nf);
+	puts(op);
+}
+
+/* Brings B back: the biggest number each time, by the shortest way. */
+static void pull_back(int *a, int *na, int *b, int *nb)
+{
+	while (*nb)
+	{
+		int max = 0;
+		for (int i = 1; i < *nb; i++)
+			if (b[i] > b[max]) max = i;
+		for (int k = 0; max <= *nb / 2 && k < max; k++) { rot(b, *nb, 0); puts("rb"); }
+		for (int k = 0; max > *nb / 2 && k < *nb - max; k++) { rot(b, *nb, 1); puts("rrb"); }
+		push(b, nb, a, na, "pa");
+	}
+}
+
+/* Sliding window, no real chunks: pushes any rank below pushed + w. */
+static void window_sort(int *a, int n)
+{
+	int b[1000], na = n, nb = 0, i = 0, w = 1;
+
+	while ((w + 1) * (w + 1) <= n) w++;
+	w = w * 3 / 2;
+	while (na)
+	{
+		if (a[0] <= i + w)
+		{
+			push(a, &na, b, &nb, "pb");
+			if (b[0] <= i && nb > 1) { rot(b, nb, 0); puts("rb"); }
+			i++;
+		}
+		else { rot(a, na, 0); puts("ra"); }
+	}
+	pull_back(a, &na, b, &nb);
+}
+
+/* PS_CHUNKS=N: N chunks of equal rank ranges, each pushed whole to B
+** (ra until a number of the chunk is on top), then the biggest of B back
+** each time. N:half also does rb for the lower half of each chunk.
+** irr: 5 chunks of uneven sizes. window: a sliding window (no chunks). */
+static int chunk_sort(int n, char **argv)
+{
+	const char *mode = getenv("PS_CHUNKS");
+	static const int irr[] = {10, 35, 50, 85, 100};
+	int a[1000], b[1000], na = n, nb = 0, k, lo = 0;
+
+	if (!mode || !*mode)
+		return (0);
+	for (int i = 0; i < n; i++)
+	{
+		a[i] = 0;
+		for (int j = 0; j < n; j++)
+			a[i] += atol(argv[j + 1]) < atol(argv[i + 1]);
+	}
+	if (!strcmp(mode, "window"))
+		return (window_sort(a, n), 1);
+	k = strcmp(mode, "irr") ? atoi(mode) : 5;
+	for (int c = 0; c < k; c++)
+	{
+		int hi = strcmp(mode, "irr") ? n * (c + 1) / k : n * irr[c] / 100;
+		for (int left = hi - lo; left > 0;)
+		{
+			if (a[0] >= lo && a[0] < hi)
+			{
+				push(a, &na, b, &nb, "pb");
+				if (strstr(mode, "half") && b[0] < (lo + hi) / 2 && nb > 1) { rot(b, nb, 0); puts("rb"); }
+				left--;
+			}
+			else { rot(a, na, 0); puts("ra"); }
+		}
+		lo = hi;
+	}
+	pull_back(a, &na, b, &nb);
+	return (1);
+}
+
 int main(int argc, char **argv)
 {
 	int n, a[1000], size = 0, pushed = 0, max = 0;
@@ -121,6 +225,8 @@ int main(int argc, char **argv)
 	if (bench)
 		fprintf(stderr, "[bench] disorder: 42.00%%\n[bench] strategy: %s\n"
 			"[bench] total_ops: 0\n", strategy);
+	if (!sorted(n, argv) && chunk_sort(n, argv))
+		return (0);
 	if (sorted(n, argv) && !is_bug("sortedout"))
 		return (0);
 	for (int i = 0; i < n; i++)

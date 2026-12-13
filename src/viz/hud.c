@@ -50,7 +50,7 @@ static void	draw_radix(t_viz *v)
 	int		bit;
 
 	bit = radix_bit(v);
-	if (!v->radix || bit < 0)
+	if (!v->radix || bit < 0 || v->r->ch.k)
 		return ;
 	snprintf(buf, sizeof(buf), "radix pass %d / %d: looks at bit %d",
 		bit + 1, v->bits, bit);
@@ -76,6 +76,7 @@ void	draw_hud(t_viz *v)
 	xy[0] = 20 + HALF_W + 14;
 	text(v, xy, C_DIM, "stack B");
 	draw_radix(v);
+	draw_chunks(v);
 	xy[0] = 20;
 	xy[1] = 770;
 	text(v, xy, C_DIM, "space play/pause   left/right step   "

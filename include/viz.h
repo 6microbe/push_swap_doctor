@@ -73,6 +73,10 @@ int		on_loop(t_viz *v);
 long	clock_ms(void);
 void	draw_labels(t_viz *v, int text);
 int		radix_bit(t_viz *v);
+int		chunk_color(int id);
+void	draw_chunks(t_viz *v);
+int		bar_color(t_viz *v, int rank);
+int		text_on_bar(t_viz *v, int rank);
 int		ops_per_second(int speed);
 
 #endif
