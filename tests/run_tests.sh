@@ -223,6 +223,15 @@ chunks "chunks back are not Turk"     lacks "^Turk return"  5      500 2
 PS_ALGO=sel chunks "selection back is not Turk" lacks "^Turk return" "" 100 24
 PS_ALGO=quick chunks "quicksort back is not Turk" lacks "^Turk return" "" 500 26
 chunks "window back is not Turk"      lacks "^Turk return"  window 500 10
+PS_ALGO=quick2 chunks "2 pivots, 100 numbers"   has "Quicksort   2 pivots: 13 splits into 3 zones (7 of A, 6 of B), recursion depth 3" "" 100 30
+PS_ALGO=quick2 chunks "2 pivots: the first pivots" has "first split: rank < 33 | < 66 | the rest" "" 100 30
+PS_ALGO=quick2 chunks "2 pivots, 500 numbers"   has "recursion depth 5" "" 500 30
+PS_ALGO=quick2 chunks "2 pivots are not chunks" lacks "Chunks      [0-9]" "" 100 30
+PS_ALGO=quick chunks "1 pivot is not 2 pivots"  lacks "2 pivots" "" 100 25
+chunks "chunks with rb are not 2 pivots" lacks "^Quicksort"  5:half 500 2
+PS_ALGO=radix chunks "radix is radix"          has "looks like radix sort" "" 100 31
+PS_ALGO=radix chunks "radix is not quicksort"  lacks "^Quicksort" "" 500 31
+PS_ALGO=turk:both chunks "Turk is not 2 pivots" lacks "^Quicksort" "" 500 28
 out=$(./ps_doctor -n ./tests/push_swap --chunks 0 3 2 1 2>&1); [ $? = 2 ] && ok "--chunks 0 refused" || ko "--chunks 0 refused"
 
 echo "analyzer fuzz (rewrite must end in the same state and never be longer)"

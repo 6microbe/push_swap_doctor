@@ -45,6 +45,8 @@
 # define C_OUT 0x34343F
 # define C_PLACE 0xFFFFFF
 # define C_STAY 0x5A6A9A
+# define C_MID 0xA87CF5
+# define C_HIGH 0xFF9F43
 
 typedef struct s_viz
 {
@@ -92,6 +94,10 @@ void	draw_chunks(t_viz *v);
 int		stack_color(t_viz *v, int rank, int in_a);
 int		turk_color(t_viz *v, int rank, int in_a);
 int		turk_next(const t_turk *t, int index);
+int		cur_part(const t_quick *q, int index);
+void	mark_part(t_viz *v, int k);
+int		quick2_color(t_viz *v, int rank, int k);
+int		draw_quick2(t_viz *v);
 int		back_color(t_viz *v, int rank, int in_a);
 int		draw_back(t_viz *v);
 int		select_color(t_viz *v, int rank, int in_a);

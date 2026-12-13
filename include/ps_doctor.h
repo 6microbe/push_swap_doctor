@@ -40,6 +40,7 @@
 # define MIN_TURK 10
 # define TB_TOP 1
 # define MIN_SPLITS 3
+# define MIN_ZONES 6
 
 enum e_status
 {
@@ -208,8 +209,10 @@ typedef struct s_part
 	int	start;
 	int	end;
 	int	split;
+	int	split2;
 	int	moved;
 	int	in_a;
+	int	depth;
 }	t_part;
 
 typedef struct s_quick
@@ -219,7 +222,37 @@ typedef struct s_quick
 	int		count;
 	int		in_a;
 	int		in_b;
+	int		two;
+	int		depth;
 }	t_quick;
+
+/*
+** 2 pivots: a split sends each number of a segment to one of 3 zones.
+** Split of A: pb + rb (low, bottom of B), pb (mid), ra (high, stays).
+** Split of B: rb (low, stays), pa + ra (mid, bottom of A), pa (high).
+** open: the number just pushed, which may still go down to low (A) or
+** mid (B). zone and seen per rank, cnt: the depth each rank reached.
+*/
+typedef struct s_q3run
+{
+	int	kind;
+	int	start;
+	int	open;
+	int	last;
+	int	dir;
+}	t_q3run;
+
+typedef struct s_q3
+{
+	t_q3run		r;
+	t_quick		*q;
+	t_ps		*ps;
+	const t_ops	*ops;
+	int			*seen;
+	int			*zone;
+	int			*cnt;
+	int			x;
+}	t_q3;
 
 /*
 ** The run of moves being read by find_quick.
@@ -378,6 +411,8 @@ int			find_quick(const int *ranks, int n, const t_ops *ops,
 				t_report *r);
 int			quick_scan(t_quick *q, t_ps *ps, const t_ops *ops, int *seen);
 void		quick_free(t_quick *q);
+void		quick3_scan(t_q3 *s);
+void		quick3_close(t_q3 *s, int end);
 int			find_select(const int *ranks, int n, const t_ops *ops,
 				t_report *r);
 void		chunks_free(t_chunks *c);

@@ -17,7 +17,7 @@
 /*
 ** The split the next move belongs to, or -1.
 */
-static int	cur_part(const t_quick *q, int index)
+int	cur_part(const t_quick *q, int index)
 {
 	int	lo;
 	int	hi;
@@ -41,7 +41,7 @@ static int	cur_part(const t_quick *q, int index)
 /*
 ** mark[rank] == k: the split k touches that number.
 */
-static void	mark_part(t_viz *v, int k)
+void	mark_part(t_viz *v, int k)
 {
 	const t_part	*p;
 	int				j;
@@ -58,7 +58,8 @@ static void	mark_part(t_viz *v, int k)
 
 /*
 ** During a split, in the stack it splits: the numbers it pushes in
-** turquoise, the ones it keeps in blue, the others dim.
+** turquoise, the ones it keeps in blue, the others dim. 2 pivots: see
+** quick2_color.
 */
 int	quick_color(t_viz *v, int rank, int in_a)
 {
@@ -66,6 +67,8 @@ int	quick_color(t_viz *v, int rank, int in_a)
 	int				k;
 
 	k = cur_part(&v->r->qk, v->index);
+	if (k >= 0 && v->mark && v->r->qk.two)
+		return (quick2_color(v, rank, k));
 	if (k < 0 || !v->mark || in_a != v->r->qk.p[k].in_a)
 		return (bar_color(v, rank));
 	mark_part(v, k);
@@ -89,7 +92,7 @@ void	draw_quick(t_viz *v)
 	int				j;
 
 	q = &v->r->qk;
-	if (q->count == 0)
+	if (q->count == 0 || draw_quick2(v))
 		return ;
 	k = cur_part(q, v->index);
 	snprintf(buf, sizeof(buf), "quicksort: %d splits around a pivot (%d of "

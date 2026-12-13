@@ -83,12 +83,24 @@ void	print_select(const t_report *r)
 }
 
 /*
-** "Quicksort" line: how many splits around a pivot were seen.
+** "Quicksort" line: how many splits around a pivot were seen. With 2
+** pivots: the 2 pivots of the first split and the recursion depth.
 */
 void	print_quick(const t_report *r)
 {
-	if (r->qk.count == 0)
+	const t_quick	*q;
+
+	q = &r->qk;
+	if (q->count == 0)
 		return ;
-	out("Quicksort   %d splits around a pivot (%d of A, %d of B)\n",
-		r->qk.count, r->qk.in_a, r->qk.in_b);
+	if (!q->two)
+	{
+		out("Quicksort   %d splits around a pivot (%d of A, %d of B)\n",
+			q->count, q->in_a, q->in_b);
+		return ;
+	}
+	out("Quicksort   2 pivots: %d splits into 3 zones (%d of A, %d of B), "
+		"recursion depth %d\n", q->count, q->in_a, q->in_b, q->depth);
+	out("            first split: rank < %d | < %d | the rest (rank 0 = "
+		"smallest)\n", q->p[0].split, q->p[0].split2);
 }

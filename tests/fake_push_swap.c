@@ -7,7 +7,8 @@
 **   stderr    prints debug text on stderr (still a correct program)
 **   stdin     tries to read stdin first (still a correct program)
 ** PS_CHUNKS sorts by chunks instead (see chunk_sort): N, N:half, irr, window.
-** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=quick: quicksort. PS_ALGO=turk: cost-based (Turk) sort; turk:both pushes all but 3
+** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=quick: quicksort; quick2: with 2 pivots.
+** PS_ALGO=radix: binary radix sort. PS_ALGO=turk: cost-based (Turk) sort; turk:both pushes all but 3
 ** and brings B back by cost (turk:bad forgets rr/rrr); turk:top pushes the top of A each
 ** time instead of the cheapest (B still kept in order: a worse Turk).
 **   flags     knows --simple, --medium, --complex, --adaptive and --bench
@@ -365,6 +366,112 @@ static int quick_sort(int n, int *a)
 	return (1);
 }
 
+/* PS_ALGO=quick2: quicksort with 2 pivots (a third and two thirds of the
+** segment). Split of A: low pb + rb, mid pb, high ra. Split of B: high pa,
+** mid pa + ra, low rb. Then high, mid and low are sorted in that order. */
+static void q2_b(int len);
+
+static void q2_pivots(int *s, int len, int *p1, int *p2)
+{
+	for (int i = 0; i < len; i++)
+	{
+		int below = 0;
+		for (int j = 0; j < len; j++) below += s[j] < s[i];
+		if (below == len / 3) *p1 = s[i];
+		if (below == 2 * len / 3) *p2 = s[i];
+	}
+}
+
+/* Top 3 (or less) of A in order, the rest of A untouched. */
+static void q2_small(int len)
+{
+	if (len >= 2 && qa[0] > qa[1]) { int t = qa[0]; qa[0] = qa[1]; qa[1] = t; puts("sa"); }
+	if (len < 3 || qa[1] < qa[2])
+		return ;
+	push(qa, &qna, qb, &qnb, "pb");
+	{ int t = qa[0]; qa[0] = qa[1]; qa[1] = t; puts("sa"); }
+	push(qb, &qnb, qa, &qna, "pa");
+	if (qa[0] > qa[1]) { int t = qa[0]; qa[0] = qa[1]; qa[1] = t; puts("sa"); }
+}
+
+static void q2_a(int len)
+{
+	int p1 = 0, p2 = 0, lo = 0, mid = 0, hi = 0;
+
+	if (len <= 3)
+		return (q2_small(len));
+	q2_pivots(qa, len, &p1, &p2);
+	for (int i = 0; i < len; i++)
+	{
+		if (qa[0] < p1) { push(qa, &qna, qb, &qnb, "pb"); rot(qb, qnb, 0); puts("rb"); lo++; }
+		else if (qa[0] < p2) { push(qa, &qna, qb, &qnb, "pb"); mid++; }
+		else { rot(qa, qna, 0); puts("ra"); hi++; }
+	}
+	if (qna > hi)
+		spin(qa, qna, hi, 1, "rra");
+	q2_a(hi);
+	q2_b(mid);
+	if (qnb > lo)
+		spin(qb, qnb, lo, 1, "rrb");
+	q2_b(lo);
+}
+
+static void q2_b(int len)
+{
+	int p1 = 0, p2 = 0, lo = 0, mid = 0, hi = 0;
+
+	if (len <= 3)
+	{
+		for (int i = 0; i < len; i++) push(qb, &qnb, qa, &qna, "pa");
+		return (q2_small(len));
+	}
+	q2_pivots(qb, len, &p1, &p2);
+	for (int i = 0; i < len; i++)
+	{
+		if (qb[0] >= p2) { push(qb, &qnb, qa, &qna, "pa"); hi++; }
+		else if (qb[0] >= p1) { push(qb, &qnb, qa, &qna, "pa"); rot(qa, qna, 0); puts("ra"); mid++; }
+		else { rot(qb, qnb, 0); puts("rb"); lo++; }
+	}
+	if (qnb > lo)
+		spin(qb, qnb, lo, 1, "rrb");
+	q2_a(hi);
+	if (qna > mid)
+		spin(qa, qna, mid, 1, "rra");
+	q2_a(mid);
+	q2_b(lo);
+}
+
+static int quick2_sort(int n, int *a)
+{
+	memcpy(qa, a, sizeof(int) * n);
+	qna = n;
+	qnb = 0;
+	q2_a(n);
+	return (1);
+}
+
+/* PS_ALGO=radix: binary radix sort on the ranks (pb a 0 bit, ra a 1). */
+static int radix_sort(int n, int *a)
+{
+	int r[1000], na = n, nb = 0, b[1000];
+
+	for (int i = 0; i < n; i++)
+	{
+		r[i] = 0;
+		for (int j = 0; j < n; j++) r[i] += a[j] < a[i];
+	}
+	for (int bit = 0; (n - 1) >> bit; bit++)
+	{
+		for (int i = 0; i < n; i++)
+		{
+			if ((r[0] >> bit) & 1) { rot(r, na, 0); puts("ra"); }
+			else push(r, &na, b, &nb, "pb");
+		}
+		while (nb) push(b, &nb, r, &na, "pa");
+	}
+	return (1);
+}
+
 /* PS_ALGO=sel: selection sort, the shortest way (ra or rra) each time. */
 static int sel_sort(int n, int *a)
 {
@@ -392,6 +499,10 @@ static int turk_sort(int n, int *a)
 		return (sel_sort(n, a));
 	if (mode && !strcmp(mode, "quick"))
 		return (quick_sort(n, a));
+	if (mode && !strcmp(mode, "quick2"))
+		return (quick2_sort(n, a));
+	if (mode && !strcmp(mode, "radix"))
+		return (radix_sort(n, a));
 	if (!mode || strncmp(mode, "turk", 4))
 		return (0);
 	if (!strcmp(mode, "turk:both") || !strcmp(mode, "turk:bad"))
