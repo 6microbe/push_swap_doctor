@@ -209,7 +209,8 @@ chunks "--chunks 4 forced"            has  "Chunks      4 of about 25 numbers (f
 PS_BUG=flags chunks "medium but none: said"  has "Chunks      not detected" 1 100 14 --medium
 PS_ALGO=turk chunks "Turk: each push the cheapest" has "each of the 95 pushes was the cheapest" "" 100 21
 PS_ALGO=turk chunks "Turk, 500 numbers"          has "each of the 495 pushes was the cheapest" "" 500 22
-PS_ALGO=turk:top chunks "Turk: not the cheapest"   has "pushes were not the cheapest, +" "" 100 23
+PS_ALGO=turk:top chunks "Turk: not the cheapest"   has "Turk        B kept in order: .*pushes were not the cheapest" "" 100 23
+PS_ALGO=turk:top chunks "Turk: cost at each choice" has "^            +[0-9]* moves at the time of each choice (the total can differ)$" "" 100 23
 chunks "chunks are not Turk"          lacks "Turk        B"  5      500 2
 chunks "chunks are not selection"     lacks "^Selection"  5      500 2
 PS_ALGO=quick chunks "quicksort, 100 numbers"   has "Quicksort   " "" 100 25
@@ -222,7 +223,8 @@ chunks "a window is not Turk"         lacks "Turk        B"  window 500 10
 PS_ALGO=turk chunks "Turk one way: return not judged" has "Turk return not detected (top of B each time" "" 100 21
 PS_ALGO=turk:both chunks "Turk return: the cheapest" has "each of the 96 returns was the cheapest" "" 100 27
 PS_ALGO=turk:both chunks "Turk return, 500 numbers"  has "each of the 496 returns was the cheapest" "" 500 28
-PS_ALGO=turk:bad chunks "Turk return: not the cheapest" has "returns were not the cheapest, +" "" 100 29
+PS_ALGO=turk:bad chunks "Turk return: not the cheapest" has "Turk return A kept in order: .*returns were not the cheapest" "" 100 29
+PS_ALGO=turk:bad chunks "Turk return: cost at each choice" has "^            +[0-9]* moves at the time of each choice (the total can differ)$" "" 100 29
 chunks "chunks back are not Turk"     lacks "^Turk return"  5      500 2
 PS_ALGO=sel chunks "selection back is not Turk" lacks "^Turk return" "" 100 24
 PS_ALGO=quick chunks "quicksort back is not Turk" lacks "^Turk return" "" 500 26

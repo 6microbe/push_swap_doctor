@@ -77,7 +77,8 @@ int	draw_back(t_viz *v)
 	k = turk_next(t, v->index);
 	if (k < 0)
 		snprintf(buf, sizeof(buf), "A in order: %d / %d returns were not "
-			"the cheapest (+%d moves)", t->worse, t->count, t->extra);
+			"the cheapest, +%d moves at the time of each choice", t->worse,
+			t->count, t->extra);
 	else if (t->cost[k] > t->low[k])
 		snprintf(buf, sizeof(buf), "next pa: rank %d, %d moves   cheaper: "
 			"rank %d, %d moves", t->pick[k], t->cost[k], t->best[k],

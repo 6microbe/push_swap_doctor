@@ -16,6 +16,17 @@
 #define RESET "\033[0m"
 
 /*
+** Extra moves of the choices that were not the cheapest, each counted when
+** it was made. A worse choice also changes the next ones, so the real
+** total can be higher or lower: this is not what a fix would save.
+*/
+static void	print_extra(int extra)
+{
+	out("            +%d moves at the time of each choice (the total can "
+		"differ)\n", extra);
+}
+
+/*
 ** "Turk return" line: A was kept in order while B came back, so each pa
 ** can be compared with the cheapest one then. Shown as not detected after
 ** a Turk push phase when the way back could not be judged.
@@ -36,9 +47,11 @@ static void	print_back(const t_report *r)
 		out("Turk return A kept in order: each of the %d returns was the "
 			"cheapest\n", t->count);
 	else
+	{
 		out("Turk return A kept in order: " YELLOW "%d / %d returns were "
-			"not the cheapest" RESET ", +%d moves\n", t->worse, t->count,
-			t->extra);
+			"not the cheapest" RESET "\n", t->worse, t->count);
+		print_extra(t->extra);
+	}
 }
 
 /*
@@ -54,9 +67,11 @@ void	print_turk(const t_report *r)
 		out("Turk        B kept in order: each of the %d pushes was the "
 			"cheapest\n", t->count);
 	else if (t->count)
+	{
 		out("Turk        B kept in order: " YELLOW "%d / %d pushes were not "
-			"the cheapest" RESET ", +%d moves\n", t->worse, t->count,
-			t->extra);
+			"the cheapest" RESET "\n", t->worse, t->count);
+		print_extra(t->extra);
+	}
 	print_back(r);
 }
 
