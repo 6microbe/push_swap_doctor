@@ -10,7 +10,7 @@
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il montre où tu gaspilles des coups, combien il faut en couper pour 5/5, repère les crashs et les fuites, et rejoue ton tri dans une fenêtre.
 
-<p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/demo.gif" width="720" alt="Un tri de 100 nombres rejoué par push_swap doctor. Les marques roses en bas sont les coups gaspillés."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/demo.gif" width="720" alt="Quatre tris de 100 nombres rejoués par push_swap doctor : chunks en couleurs, fenêtre glissante, Turk et sélection. Les marques roses en bas sont les coups gaspillés."></p>
 
 ## Démarrer
 
