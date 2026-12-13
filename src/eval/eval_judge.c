@@ -40,6 +40,8 @@ static const char	*judge_nothing(const t_exec *ex)
 
 static const char	*sorted_reason(const t_run *run)
 {
+	if (run->status == RUN_OK && run->exit_code)
+		return ("exit code is not 0 on a valid input");
 	if (run->status == RUN_OK)
 		return (NULL);
 	if (run->problem == P_IN_B)

@@ -5,7 +5,7 @@
 <p>
   <img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK">
   <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo">
-  <img src="https://img.shields.io/badge/tests-134%2F134-brightgreen" alt="134 tests">
+  <img src="https://img.shields.io/badge/tests-148%2F148-brightgreen" alt="148 tests">
 </p>
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il montre où tu gaspilles des coups, combien il faut en couper pour 5/5, repère les crashs et les fuites, et rejoue ton tri dans une fenêtre.
@@ -49,9 +49,9 @@ Where you waste moves:
 - Le pire run du batch est sauvé : `./ps_doctor ../push_swap $(cat ps_worst.txt)`.
 - Un pipe marche aussi : `../push_swap/push_swap $ARG | ./ps_doctor $ARG`.
 
-**Fenêtre :** `espace` lecture/pause, `←` `→` pas à pas, `↑` `↓` vitesse, `échap` quitter. Rose = coup gaspillé. Pour un radix de 44 nombres au plus, chaque barre montre son rang en binaire, et le bit de la passe en cours est en jaune.
+**Fenêtre :** `espace` lecture/pause, `←` `→` pas à pas, `↑` `↓` vitesse, `échap` quitter. Rose = coup gaspillé. Pour un radix de 44 nombres au plus, chaque barre montre son rang en binaire, et le bit de la passe en cours est en jaune (pas de passe affichée si ton radix trie aussi B avec `rb`).
 
-**Chunks :** chaque chunk a sa couleur, et le haut de la fenêtre affiche « chunk 3 / 5 » et combien de ses nombres sont déjà dans B. **Fenêtre glissante** (`rang <= dans B + k`) : la largeur k est lue dans tes coups, et les nombres que la fenêtre laisse passer sont en turquoise.
+**Chunks :** chaque chunk a sa couleur, et le haut de la fenêtre affiche « chunk 3 / 5 » et combien de ses nombres sont déjà dans B. **Fenêtre glissante** (`rang <= dans B + k`) : la largeur k est lue dans tes coups (« 18 to 19 » quand ils ne la donnent pas à coup sûr), et les nombres que la fenêtre laisse passer sont en turquoise.
 **Turk** (B gardé trié) : le prochain nombre poussé est en jaune, un moins cher en turquoise, sa place dans B en blanc. Au retour (A gardé trié), pareil pour chaque `pa`. **Sélection** : le plus petit de A est en turquoise, avec le chemin le plus court. **Quicksort** : pendant chaque partition, ce qui part dans l'autre pile est en turquoise ; avec 2 pivots, les 3 zones ont chacune leur couleur, avec la profondeur de récursion. Rien n'est deviné : sinon c'est « not detected », et `--chunks N` impose N tranches égales.
 
 ## Un problème ?
@@ -63,11 +63,12 @@ Where you waste moves:
 | `cannot open a window` | pas d'écran : ajoute `-n` |
 | `does your push_swap know --complex?` | ces options n'existent que dans le nouveau sujet |
 | `make` finit par `WITHOUT the window` | pas de X11 ou pas d'internet : tout marche avec `-n` |
+| `Exit code   1` | ton tri est bon, mais termine `main` par `return (0)` |
 
 Sinon, ouvre une [issue](https://github.com/6microbe/push_swap_doctor/issues).
 
 ## Pour les curieux
 
-`make test` (134 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
+`make test` (148 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
 
 <p align="center">⭐ Si push_swap doctor t'a fait gagner des points, une étoile fait plaisir.</p>

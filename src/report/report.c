@@ -16,6 +16,7 @@
 #define GREEN "\033[32m"
 #define RED "\033[31m"
 #define PINK "\033[35m"
+#define YELLOW "\033[33m"
 #define DIM "\033[2m"
 #define RESET "\033[0m"
 #define NO_OPS_HINT "            no operation received: did push_swap crash or print\n\
@@ -71,6 +72,23 @@ void	print_spots(const t_report *r)
 		out("  " DIM "... and %d more" RESET "\n", r->nspots - SHOWN_SPOTS);
 }
 
+/*
+** Under "Result": why it may have failed, and an exit code that is not 0
+** (sorted or not: on a valid input push_swap should return 0).
+*/
+static void	print_after_result(const t_ops *ops, const t_report *r)
+{
+	if (!r->sorted && ops->count == 0 && r->piped)
+		out(DIM NO_OPS_HINT RESET);
+	else if (!r->sorted && ops->count == 0)
+		out(DIM "            push_swap printed nothing\n" RESET);
+	else if (!r->sorted && r->piped)
+		out(DIM PIPE_HINT RESET);
+	if (r->exit_code)
+		out("Exit code   " YELLOW "%d" RESET ": on a valid input push_swap "
+			"should end with return (0)\n", r->exit_code);
+}
+
 void	print_report(const int *ranks, int n, const t_ops *ops,
 	const t_report *r)
 {
@@ -90,12 +108,7 @@ void	print_report(const int *ranks, int n, const t_ops *ops,
 		print_unsorted(&end);
 		ps_free(&end);
 	}
-	if (!r->sorted && ops->count == 0 && r->piped)
-		out(DIM NO_OPS_HINT RESET);
-	else if (!r->sorted && ops->count == 0)
-		out(DIM "            push_swap printed nothing\n" RESET);
-	else if (!r->sorted && r->piped)
-		out(DIM PIPE_HINT RESET);
+	print_after_result(ops, r);
 	if (r->sorted)
 		print_sorted(n, ops, r);
 	out("\n");

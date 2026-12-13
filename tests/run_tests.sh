@@ -127,6 +127,9 @@ run "crash"                        1 "segmentation"    crash    3 1 2
 run "endless loop"                 1 "no end after 1"  hang     3 1 2
 run "Error on a valid input"       1 "printed Error"   error    3 1 2
 run "endless output"               1 "more than 64 MB" spam     3 1 2
+run "sorted, exit code 1: OK"      0 "OK, sorted"      exit1    3 1 2
+run "sorted, exit code 1: warned"  0 "Exit code   1: on a valid input" exit1 3 1 2
+run "not sorted, exit code 1: KO"  1 "still in B"      ko+exit1 3 1 2
 run "advice on a slow algorithm"   0 "algorithm itself" ""     $(awk 'BEGIN { srand(7); for (i = 1; i <= 100; i++) printf "%d ", int(rand() * 1000000) * 100 + i }')
 out=$(./ps_doctor -n ../ 1 2 2>&1); [ $? = 2 ] && printf "%s" "$out" | grep -q "no push_swap in" && ok "folder instead of push_swap" || ko "folder instead of push_swap"
 
@@ -144,6 +147,9 @@ batch "trailing space in output"  1 "line 1"         space   3
 batch "debug text on stderr"      0 "Failed *.*0"    stderr  3
 batch "reads stdin"               0 "Failed *.*0"    stdin   3
 batch "endless output"            1 "more than 64"   spam    3
+batch "sorted, exit code 1: OK"    0 "Failed *.*0"    exit1   3
+batch "sorted, exit code 1: warned" 0 "6 run(s) sorted but ended with code 1" exit1 3
+batch "not sorted, exit code 1"   1 "exited with code 1" ko+exit1 3
 out=$(./ps_doctor --batch ./nope 3 2>&1); [ $? = 2 ] && ok "missing program" || ko "missing program"
 out=$(./ps_doctor -n ../no_such_project 3 2 1 2>&1)
 [ $? = 2 ] && printf "%s" "$out" | grep -q "does not exist" && ok "missing folder: said so" || ko "missing folder: said so"
@@ -157,6 +163,7 @@ evalcheck "Error without new line"      1 "new line"             nonl
 evalcheck "output on sorted input"      1 "should print nothing" sortedout
 evalcheck "crash"                       1 "segmentation"         crash
 evalcheck "failed numbers saved"        1 "ps_eval_fail.txt"     crash100
+evalcheck "eval: exit code 1 still KO"  1 "exit code is not 0"   exit1
 rm -f ps_eval_fail.txt
 if command -v valgrind >/dev/null; then
 	evalcheck "leak"                    1 "definitely lost"      leak
@@ -198,6 +205,10 @@ chunks "uneven chunks, 500 numbers"   has  "Chunks      5: 50 125 75 175 75 numb
 chunks "sliding window: no chunks"    lacks "Chunks      [0-9]" window 100 9
 chunks "sliding window, 100 numbers"  has  "Window      sliding, 15 wide" window 100 9
 chunks "sliding window, 500 numbers"  has  "Window      sliding, 33 wide" window 500 10
+chunks "window: width not sure"       has  "Window      sliding, 14 to 15 wide" window 100 8
+chunks "window: in-window number turned away" none "" window:skip 100 10
+chunks "window, 500: number turned away" none "" window:skip 500 10
+PS_CHUNKS=window run "window: none turned away"  0 "sliding, at least 3 wide" "" $(awk 'BEGIN { for (b = 0; b < 25; b++) for (k = 0; k < 4; k++) printf "%d ", b * 4 + 3 - k }')
 chunks "chunks are not a window"      lacks "Window"  5     500 2
 chunks "random push order: nothing"   none ""        1      100 15
 chunks "selection sort: no chunks"    lacks "Chunks      [0-9]" ""  100 11
@@ -237,6 +248,9 @@ PS_ALGO=quick chunks "1 pivot is not 2 pivots"  lacks "2 pivots" "" 100 25
 chunks "chunks with rb are not 2 pivots" lacks "^Quicksort"  5:half 500 2
 PS_ALGO=radix chunks "radix is radix"          has "looks like radix sort" "" 100 31
 PS_ALGO=radix chunks "radix is not quicksort"  lacks "^Quicksort" "" 500 31
+PS_ALGO=radix chunks "radix: only pb, pa and ra" has "only pb, pa and ra: this looks like radix" "" 100 31
+PS_ALGO=radix:b chunks "radix with rb: says rb"   has "only pb, pa, ra and rb: this looks like radix" "" 100 31
+PS_ALGO=radix:b chunks "radix with rb: no fixed count" lacks "1084 for 100" "" 100 31
 PS_ALGO=turk:both chunks "Turk is not 2 pivots" lacks "^Quicksort" "" 500 28
 out=$(./ps_doctor -n ./tests/push_swap --chunks 0 3 2 1 2>&1); [ $? = 2 ] && ok "--chunks 0 refused" || ko "--chunks 0 refused"
 

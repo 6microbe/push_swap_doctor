@@ -146,6 +146,7 @@ typedef struct s_chunks
 	int	end;
 	int	forced;
 	int	window;
+	int	window_max;
 }	t_chunks;
 
 /*
@@ -280,6 +281,7 @@ typedef struct s_report
 	int			saved;
 	int			sorted;
 	int			piped;
+	int			exit_code;
 	t_chunks	ch;
 	t_turk		tk;
 	t_turk		tb;
@@ -317,6 +319,7 @@ typedef struct s_run
 	int		problem;
 	int		detail;
 	int		wasted;
+	int		exit_code;
 	char	grade[4];
 }	t_run;
 
@@ -395,6 +398,8 @@ int			chunks_look_real(const int *q, int m, const int *cut, int k);
 void		chunk_ids(t_chunks *c, const int *p, const int *q, int m);
 void		forced_chunks(t_chunks *c, int n, int k);
 void		find_window(t_chunks *c, const int *p, const int *q, int m);
+void		window_bounds(t_chunks *c, const int *ranks, int n,
+				const t_ops *ops);
 int			find_turk(const int *ranks, int n, const t_ops *ops, t_report *r);
 void		price_a(t_scan *s, int n);
 void		price_b(t_scan *s, int n);
@@ -445,6 +450,7 @@ int			next_order(int *v, int n);
 int			count_orders(int n);
 void		print_problem(const t_run *run);
 void		print_hint(int problem);
+void		print_exit_codes(const t_batch *b);
 int			exec_problem(t_run *run, const t_exec *ex);
 char		**build_argv(const char *path, const int *values, int n);
 char		*find_in_path(const char *name);

@@ -19,33 +19,33 @@
 #define RED "\033[31m"
 #define RESET "\033[0m"
 
-static int	report_text(int *values, int n, const char *text, int mode)
+static int	report_text(int *values, int n, const t_exec *ex, int mode)
 {
 	t_ops		ops;
 	t_report	r;
 	int			*ranks;
-	int			code;
 	int			bad;
 
 	memset(&ops, 0, sizeof(ops));
 	memset(&r, 0, sizeof(r));
-	code = 1;
-	bad = parse_ops(text, &ops);
+	bad = parse_ops(ex->text, &ops);
 	if (bad)
-		print_bad_line(text, bad);
+		print_bad_line(ex->text, bad);
 	ranks = to_ranks(values, n);
 	if (bad == 0 && ranks && analyze(ranks, n, &ops, &r))
 	{
 		r.piped = mode & MODE_PIPE;
+		r.exit_code = ex->exit_code;
 		print_report(ranks, n, &ops, &r);
-		code = !r.sorted;
 		if ((mode & MODE_WINDOW) && (r.sorted || ops.count))
 			viz_open(ranks, n, &ops, &r);
 	}
+	else
+		r.sorted = 0;
 	free(ranks);
 	ops_free(&ops);
 	report_free(&r);
-	return (code);
+	return (!r.sorted);
 }
 
 /*
@@ -53,7 +53,7 @@ static int	report_text(int *values, int n, const char *text, int mode)
 */
 int	check_pipe(int *values, int n, int window)
 {
-	char	*text;
+	t_exec	ex;
 	int		code;
 
 	if (isatty(0))
@@ -63,11 +63,12 @@ int	check_pipe(int *values, int n, int window)
 			"or pipe its output: ./push_swap $ARG | ./ps_doctor $ARG\n");
 		return (2);
 	}
-	text = read_all(0);
-	if (!text)
+	memset(&ex, 0, sizeof(ex));
+	ex.text = read_all(0);
+	if (!ex.text)
 		return (1);
-	code = report_text(values, n, text, window | MODE_PIPE);
-	free(text);
+	code = report_text(values, n, &ex, window | MODE_PIPE);
+	free(ex.text);
 	return (code);
 }
 
@@ -102,7 +103,7 @@ int	check_program(const char *path, int *values, int n, int window)
 	else
 	{
 		find_strategy(path, values, n, &ex);
-		code = report_text(values, n, ex.text, window);
+		code = report_text(values, n, &ex, window);
 	}
 	free(ex.text);
 	free(ex.err);

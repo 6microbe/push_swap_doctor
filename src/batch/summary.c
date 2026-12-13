@@ -90,6 +90,7 @@ static void	print_title(const t_batch *b, int failed)
 			" (one is enough to fail the evaluation)\n", failed);
 	else
 		out("Failed      " GREEN "0" RESET "\n");
+	print_exit_codes(b);
 }
 
 int	print_summary(const t_batch *b)

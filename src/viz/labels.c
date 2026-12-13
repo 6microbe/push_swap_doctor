@@ -16,14 +16,16 @@
 
 /*
 ** Pass of a radix sort at the current move: each pass ends with the pa
-** that bring B back. Pass k looks at bit k. -1 when it is not a radix.
+** that bring B back. Pass k looks at bit k. -1 when it is not a plain
+** radix: when B is sorted on the next bit too (rb), pa and rb mix on the
+** way back, so the passes cannot be counted that way.
 */
 int	radix_bit(t_viz *v)
 {
 	int	bit;
 	int	k;
 
-	if (!v->radix)
+	if (v->radix != 1)
 		return (-1);
 	bit = 0;
 	k = 0;

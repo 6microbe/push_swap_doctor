@@ -52,7 +52,8 @@ static int	current_chunk(t_viz *v, int *in_b)
 
 /*
 ** While pushing to B, in A: for a sliding window, the numbers it lets
-** through now are bright, the others dim; for B kept in order, see
+** through now are bright, the others dim (in their usual color when the
+** moves do not tell); for B kept in order, see
 ** turk_color; on the way back, back_color. Otherwise B keeps its colors.
 */
 int	stack_color(t_viz *v, int rank, int in_a)
@@ -72,28 +73,42 @@ int	stack_color(t_viz *v, int rank, int in_a)
 		return (bar_color(v, rank));
 	if (c->id[rank] <= v->ps.b.size + c->window)
 		return (C_WIN);
+	if (c->window_max < 0 || c->id[rank] <= v->ps.b.size + c->window_max)
+		return (bar_color(v, rank));
 	return (C_OUT);
 }
 
 /*
-** "window: rank <= 23 + 15 = 38 goes to B", then "back to A".
+** "window: rank <= 23 + 15 = 38 goes to B", then "back to A". When the
+** moves do not tell the width for sure: "23 + 18 to 19" or "18 or more".
 */
 static void	draw_window(t_viz *v)
 {
-	char	buf[96];
-	int		color;
+	const t_chunks	*c;
+	char			buf[112];
+	char			wide[32];
 
-	color = C_WIN;
-	snprintf(buf, sizeof(buf), "sliding window: rank <= %d + %d = %d "
-		"goes to B   %d / %d in B", v->ps.b.size, v->r->ch.window,
-		v->ps.b.size + v->r->ch.window, v->ps.b.size, v->n);
-	if (v->index >= v->r->ch.end)
+	c = &v->r->ch;
+	snprintf(wide, sizeof(wide), "%d", c->window);
+	if (c->window_max > c->window)
+		snprintf(wide, sizeof(wide), "%d to %d", c->window, c->window_max);
+	else if (c->window_max < 0)
+		snprintf(wide, sizeof(wide), "%d or more", c->window);
+	if (v->index >= c->end)
 	{
-		color = C_TEXT;
-		snprintf(buf, sizeof(buf), "sliding window (%d wide) done: back "
-			"to A", v->r->ch.window);
+		snprintf(buf, sizeof(buf), "sliding window (%s wide) done: back "
+			"to A", wide);
+		mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, C_TEXT, buf);
+		return ;
 	}
-	mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, color, buf);
+	if (c->window_max == c->window)
+		snprintf(buf, sizeof(buf), "sliding window: rank <= %d + %d = %d "
+			"goes to B   %d / %d in B", v->ps.b.size, c->window,
+			v->ps.b.size + c->window, v->ps.b.size, v->n);
+	else
+		snprintf(buf, sizeof(buf), "sliding window: rank <= %d + %s goes "
+			"to B   %d / %d in B", v->ps.b.size, wide, v->ps.b.size, v->n);
+	mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, C_WIN, buf);
 }
 
 /*

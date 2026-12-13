@@ -69,6 +69,28 @@ static void	print_sizes(const t_chunks *c)
 }
 
 /*
+** "Window" line: the width only when the moves tell it for sure, else
+** the least and the most it can be.
+*/
+static void	print_window(const t_chunks *c)
+{
+	if (!c->window)
+		return ;
+	if (c->window_max == c->window)
+		out("Window      sliding, %d wide: pb when rank <= (numbers in B) + "
+			"%d (rank 0 = smallest)\n", c->window, c->window);
+	else if (c->window_max > c->window)
+		out("Window      sliding, %d to %d wide: pb when rank <= (numbers in "
+			"B) + %d to %d\n            (the moves do not tell which; rank "
+			"0 = smallest)\n", c->window, c->window_max, c->window,
+			c->window_max);
+	else
+		out("Window      sliding, at least %d wide: pb when rank <= (numbers "
+			"in B) + %d or more\n            (rank 0 = smallest)\n",
+			c->window, c->window);
+}
+
+/*
 ** "Chunks" line, or "Window" for a sliding window: what the pushes to B
 ** show. Only when it is clear, or when asked: then "not detected" is said
 ** rather than a guess. The "Turk" line comes first, when B was in order.
@@ -78,9 +100,7 @@ void	print_chunks(const t_report *r)
 	print_turk(r);
 	print_select(r);
 	print_quick(r);
-	if (r->ch.window)
-		out("Window      sliding, %d wide: pb when rank <= (numbers in B) + "
-			"%d (rank 0 = smallest)\n", r->ch.window, r->ch.window);
+	print_window(&r->ch);
 	if (r->ch.k == 0 && r->ch.window == 0 && chunks_expected())
 		out("Chunks      " DIM "not detected: no clear rank ranges in the "
 			"pushes to B" RESET "\n");

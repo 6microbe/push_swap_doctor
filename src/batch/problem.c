@@ -13,6 +13,9 @@
 #include <stdio.h>
 #include "ps_doctor.h"
 
+#define YELLOW "\033[33m"
+#define RESET "\033[0m"
+
 void	print_problem(const t_run *run)
 {
 	if (run->problem == P_IN_B)
@@ -63,4 +66,30 @@ void	print_hint(int problem)
 		out("            is it built and executable? make -C ../push_swap\n");
 	else if (problem == P_TOO_BIG)
 		out("            it never stops printing: look for an endless loop\n");
+}
+
+/*
+** Runs that sorted but did not end with 0: still OK, with a warning.
+*/
+void	print_exit_codes(const t_batch *b)
+{
+	int	count;
+	int	code;
+	int	i;
+
+	count = 0;
+	code = 0;
+	i = -1;
+	while (++i < b->total)
+	{
+		if (b->runs[i].status == RUN_OK && b->runs[i].exit_code)
+		{
+			code = b->runs[i].exit_code;
+			count++;
+		}
+	}
+	if (count)
+		out("Exit code   " YELLOW "%d" RESET " run(s) sorted but ended with "
+			"code %d: push_swap should\n            end with return (0)\n",
+			count, code);
 }

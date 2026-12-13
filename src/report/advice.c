@@ -46,7 +46,8 @@ void	print_target(int n, int count)
 }
 
 /*
-** Radix sort only uses pb, pa and ra, and pushes each number many times.
+** Radix sort only uses pb, pa and ra (rb too when B is sorted on the next
+** bit), and pushes each number many times. Returns 2 when rb was played.
 */
 int	looks_like_radix(int n, const t_ops *ops)
 {
@@ -60,7 +61,25 @@ int	looks_like_radix(int n, const t_ops *ops)
 	while (++i < OP_COUNT)
 		if (i != PA && i != PB && i != RA && i != RB)
 			other += counts[i];
-	return (other == 0 && counts[PB] > n);
+	if (other || counts[PB] <= n)
+		return (0);
+	return (1 + (counts[RB] > 0));
+}
+
+/*
+** The fixed counts (1084, 6784) are those of the plain radix only: one
+** that also sorts B on the next bit makes fewer, and not always as many.
+*/
+static void	print_radix(int kind)
+{
+	if (kind == 1)
+		out("Advice      only pb, pa and ra: this looks like radix sort. "
+			"Radix\n            makes about the same count on every input "
+			"(1084 for 100,\n            6784 for 500), so 3/5 and 4/5 "
+			"at best.\n");
+	else
+		out("Advice      only pb, pa, ra and rb: this looks like radix sort,"
+			"\n            with B sorted on the next bit too.\n");
 }
 
 /*
@@ -78,10 +97,7 @@ void	print_advice(int n, const t_ops *ops, const t_report *r)
 		return ;
 	}
 	if (looks_like_radix(n, ops))
-		out("Advice      only pb, pa and ra: this looks like radix sort. "
-			"Radix\n            makes about the same count on every input "
-			"(1084 for 100,\n            6784 for 500), so 3/5 and 4/5 "
-			"at best.\n");
+		print_radix(looks_like_radix(n, ops));
 	else
 		out("Advice      too many moves, even without the wasted ones: "
 			"the\n            algorithm itself has to change.\n");

@@ -6,9 +6,10 @@
 **   space     prints "ra " with a trailing space
 **   stderr    prints debug text on stderr (still a correct program)
 **   stdin     tries to read stdin first (still a correct program)
+**   exit1     sorts, then ends with exit code 1 (ko+exit1: wrong output, then 1)
 ** PS_CHUNKS sorts by chunks instead (see chunk_sort): N, N:half, irr, window.
 ** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=quick: quicksort; quick2: with 2 pivots.
-** PS_ALGO=radix: binary radix sort. PS_ALGO=turk: cost-based (Turk) sort; turk:both pushes all but 3
+** PS_ALGO=radix: binary radix sort (radix:b also sorts B on the next bit). PS_ALGO=turk: cost-based (Turk) sort; turk:both pushes all but 3
 ** and brings B back by cost (turk:bad forgets rr/rrr); turk:top pushes the top of A each
 ** time instead of the cheapest (B still kept in order: a worse Turk).
 **   flags     knows --simple, --medium, --complex, --adaptive and --bench
@@ -151,8 +152,10 @@ static void pull_back(int *a, int *na, int *b, int *nb)
 	}
 }
 
-/* Sliding window, no real chunks: pushes any rank below pushed + w. */
-static void window_sort(int *a, int n)
+/* Sliding window, no real chunks: pushes any rank below pushed + w.
+** skip: turns away the first number inside the window (above i) that
+** comes on top, once (not a strict window rule any more). */
+static void window_sort(int *a, int n, int skip)
 {
 	int b[1000], na = n, nb = 0, i = 0, w = 1;
 
@@ -160,7 +163,8 @@ static void window_sort(int *a, int n)
 	w = w * 3 / 2;
 	while (na)
 	{
-		if (a[0] <= i + w)
+		if (skip && a[0] > i && a[0] <= i + w) { skip = 0; rot(a, na, 0); puts("ra"); }
+		else if (a[0] <= i + w)
 		{
 			push(a, &na, b, &nb, "pb");
 			if (b[0] <= i && nb > 1) { rot(b, nb, 0); puts("rb"); }
@@ -472,6 +476,34 @@ static int radix_sort(int n, int *a)
 	return (1);
 }
 
+/* PS_ALGO=radix:b: radix that also sorts B on the next bit (rb a 0, pa a 1)
+** before the next pass, like some real push_swaps. */
+static int radix_b_sort(int n, int *a)
+{
+	int r[1000], na = n, nb = 0, b[1000];
+
+	for (int i = 0; i < n; i++)
+	{
+		r[i] = 0;
+		for (int j = 0; j < n; j++) r[i] += a[j] < a[i];
+	}
+	for (int bit = 0; (n - 1) >> bit; bit++)
+	{
+		for (int i = 0, count = na; i < count; i++)
+		{
+			if ((r[0] >> bit) & 1) { rot(r, na, 0); puts("ra"); }
+			else push(r, &na, b, &nb, "pb");
+		}
+		for (int i = 0, count = nb; (n - 1) >> (bit + 1) && i < count; i++)
+		{
+			if ((b[0] >> (bit + 1)) & 1) push(b, &nb, r, &na, "pa");
+			else { rot(b, nb, 0); puts("rb"); }
+		}
+	}
+	while (nb) push(b, &nb, r, &na, "pa");
+	return (1);
+}
+
 /* PS_ALGO=sel: selection sort, the shortest way (ra or rra) each time. */
 static int sel_sort(int n, int *a)
 {
@@ -503,6 +535,8 @@ static int turk_sort(int n, int *a)
 		return (quick2_sort(n, a));
 	if (mode && !strcmp(mode, "radix"))
 		return (radix_sort(n, a));
+	if (mode && !strcmp(mode, "radix:b"))
+		return (radix_b_sort(n, a));
 	if (!mode || strncmp(mode, "turk", 4))
 		return (0);
 	if (!strcmp(mode, "turk:both") || !strcmp(mode, "turk:bad"))
@@ -540,7 +574,8 @@ static int turk_sort(int n, int *a)
 /* PS_CHUNKS=N: N chunks of equal rank ranges, each pushed whole to B
 ** (ra until a number of the chunk is on top), then the biggest of B back
 ** each time. N:half also does rb for the lower half of each chunk.
-** irr: 5 chunks of uneven sizes. window: a sliding window (no chunks). */
+** irr: 5 chunks of uneven sizes. window: a sliding window (no chunks);
+** window:skip turns a number inside the window away. */
 static int chunk_sort(int n, char **argv)
 {
 	const char *mode = getenv("PS_CHUNKS");
@@ -557,8 +592,8 @@ static int chunk_sort(int n, char **argv)
 		return (1);
 	if (!mode || !*mode)
 		return (0);
-	if (!strcmp(mode, "window"))
-		return (window_sort(a, n), 1);
+	if (!strcmp(mode, "window") || !strcmp(mode, "window:skip"))
+		return (window_sort(a, n, !strcmp(mode, "window:skip")), 1);
 	k = strcmp(mode, "irr") ? atoi(mode) : 5;
 	for (int c = 0; c < k; c++)
 	{
@@ -579,7 +614,7 @@ static int chunk_sort(int n, char **argv)
 	return (1);
 }
 
-int main(int argc, char **argv)
+static int real_main(int argc, char **argv)
 {
 	int n, a[1000], size = 0, pushed = 0, max = 0;
 	char c;
@@ -628,9 +663,20 @@ int main(int argc, char **argv)
 		pushed++;
 		puts("pb");
 	}
-	if (is_bug("ko") && max == 0 && n > 1)
+	if ((is_bug("ko") || is_bug("ko+exit1")) && max == 0 && n > 1)
 		pushed--;
 	while (pushed-- > 0)
 		puts("pa");
 	return (0);
+}
+
+int main(int argc, char **argv)
+{
+	int code = real_main(argc, argv);
+	const char *b = getenv("PS_BUG");
+
+	fflush(stdout);
+	if (b && (!strcmp(b, "exit1") || !strcmp(b, "ko+exit1")) && code == 0)
+		return (1);
+	return (code);
 }

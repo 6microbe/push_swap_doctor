@@ -126,6 +126,8 @@ int	find_chunks(const int *ranks, int n, const t_ops *ops, t_report *r)
 		forced_chunks(c, n, options()->chunks);
 	else if (m >= n - 5 && m >= MIN_PUSHED)
 		detect(c, p, m, n);
+	if (c->window)
+		window_bounds(c, ranks, n, ops);
 	free(p);
 	if (c->k == 0 && c->window == 0)
 		chunks_free(c);

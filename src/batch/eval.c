@@ -22,6 +22,7 @@ static void	set(t_run *run, int status, int problem, int detail)
 
 /*
 ** Problems that come from how the program ran, before reading its output.
+** An exit code that is not 0 is judged with the output: see evaluate.
 */
 int	exec_problem(t_run *run, const t_exec *ex)
 {
@@ -36,8 +37,6 @@ int	exec_problem(t_run *run, const t_exec *ex)
 	else if ((ex->err && strstr(ex->err, "Error"))
 		|| !strncmp(ex->text, "Error", 5))
 		set(run, RUN_ERROR, P_ERROR, 0);
-	else if (ex->exit_code)
-		set(run, RUN_ERROR, P_EXIT, ex->exit_code);
 	else
 		return (0);
 	return (1);
@@ -88,13 +87,22 @@ static void	check_output(t_run *run, const char *text)
 }
 
 /*
-** Fills run from what the program printed. Frees ex->text.
+** Fills run from what the program printed. Frees ex->text. Sorted with an
+** exit code that is not 0: still OK, the code is kept for a warning (an
+** evaluation checker only reads the output). Not sorted: that code is
+** the first thing to fix, as before.
 */
 void	evaluate(t_run *run, t_exec *ex)
 {
 	set(run, RUN_OK, P_NONE, 0);
+	run->exit_code = 0;
 	if (!exec_problem(run, ex))
 		check_output(run, ex->text);
+	if (ex->exit_code && run->status == RUN_OK)
+		run->exit_code = ex->exit_code;
+	else if (ex->exit_code && (run->problem == P_IN_B
+			|| run->problem == P_ORDER || run->problem == P_BAD_OP))
+		set(run, RUN_ERROR, P_EXIT, ex->exit_code);
 	free(ex->text);
 	free(ex->err);
 	ex->text = NULL;
