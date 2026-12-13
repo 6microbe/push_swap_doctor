@@ -77,6 +77,7 @@ void	draw_hud(t_viz *v)
 	text(v, xy, C_DIM, "stack B");
 	draw_radix(v);
 	draw_chunks(v);
+	draw_turk(v);
 	xy[0] = 20;
 	xy[1] = 770;
 	text(v, xy, C_DIM, "space play/pause   left/right step   "

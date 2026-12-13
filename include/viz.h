@@ -78,6 +78,8 @@ int		radix_bit(t_viz *v);
 int		chunk_color(int id);
 void	draw_chunks(t_viz *v);
 int		stack_color(t_viz *v, int rank, int in_a);
+int		turk_color(t_viz *v, int rank);
+void	draw_turk(t_viz *v);
 int		bar_color(t_viz *v, int rank);
 int		text_on_bar(t_viz *v, int rank);
 int		ops_per_second(int speed);

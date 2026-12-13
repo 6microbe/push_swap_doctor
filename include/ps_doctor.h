@@ -37,6 +37,7 @@
 # define MAX_CHUNKS 100
 # define MAX_ORDER 0.35
 # define MIN_WINDOW 3
+# define MIN_TURK 10
 
 enum e_status
 {
@@ -144,6 +145,40 @@ typedef struct s_chunks
 	int	window;
 }	t_chunks;
 
+/*
+** B kept in order while pushing (Turk, or insertion into B). For the i-th
+** push past the first two: at, the index of that pb; pick, the rank it
+** pushed and cost, what that rank cost (rotations to bring it and its
+** place in B on top, rr/rrr counted once); best and low: a cheapest rank
+** then, and its cost. worse: pushes that were not the cheapest, extra:
+** the moves they cost more.
+*/
+typedef struct s_turk
+{
+	int	*at;
+	int	*pick;
+	int	*cost;
+	int	*best;
+	int	*low;
+	int	count;
+	int	worse;
+	int	extra;
+	int	mixed;
+}	t_turk;
+
+/*
+** What find_turk works on: the stacks, where each rank sits in B (idx),
+** and the cost of each rank in A now (now).
+*/
+typedef struct s_scan
+{
+	t_ps	ps;
+	int		*idx;
+	int		*now;
+	int		best;
+	int		low;
+}	t_scan;
+
 typedef struct s_report
 {
 	t_ops		best;
@@ -154,6 +189,7 @@ typedef struct s_report
 	int			sorted;
 	int			piped;
 	t_chunks	ch;
+	t_turk		tk;
 }	t_report;
 
 typedef struct s_seg
@@ -264,6 +300,11 @@ int			chunks_look_real(const int *q, int m, const int *cut, int k);
 void		chunk_ids(t_chunks *c, const int *p, const int *q, int m);
 void		forced_chunks(t_chunks *c, int n, int k);
 void		find_window(t_chunks *c, const int *p, const int *q, int m);
+int			find_turk(const int *ranks, int n, const t_ops *ops, t_report *r);
+void		price_a(t_scan *s, int n);
+int			b_in_order(const t_stack *b);
+void		turk_free(t_turk *t);
+void		print_turk(const t_report *r);
 void		chunks_free(t_chunks *c);
 void		print_chunks(const t_report *r);
 int			chunks_expected(void);

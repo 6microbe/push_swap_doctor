@@ -71,10 +71,11 @@ static void	print_sizes(const t_chunks *c)
 /*
 ** "Chunks" line, or "Window" for a sliding window: what the pushes to B
 ** show. Only when it is clear, or when asked: then "not detected" is said
-** rather than a guess.
+** rather than a guess. The "Turk" line comes first, when B was in order.
 */
 void	print_chunks(const t_report *r)
 {
+	print_turk(r);
 	if (r->ch.window)
 		out("Window      sliding, %d wide: pb when rank <= (numbers in B) + "
 			"%d (rank 0 = smallest)\n", r->ch.window, r->ch.window);

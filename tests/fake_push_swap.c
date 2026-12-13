@@ -7,6 +7,8 @@
 **   stderr    prints debug text on stderr (still a correct program)
 **   stdin     tries to read stdin first (still a correct program)
 ** PS_CHUNKS sorts by chunks instead (see chunk_sort): N, N:half, irr, window.
+** PS_ALGO=turk: cost-based (Turk) sort; turk:top pushes the top of A each
+** time instead of the cheapest (B still kept in order: a worse Turk).
 **   flags     knows --simple, --medium, --complex, --adaptive and --bench
 **             (new subject). Without it, an option is an Error. */
 #include <ctype.h>
@@ -167,6 +169,105 @@ static void window_sort(int *a, int n)
 	pull_back(a, &na, b, &nb);
 }
 
+/* Index in B (kept in decreasing order, rotated) above which x goes. */
+static int b_target(int *b, int nb, int x)
+{
+	int best = -1, mx = 0;
+
+	for (int j = 0; j < nb; j++)
+	{
+		if (b[j] > b[mx]) mx = j;
+		if (b[j] < x && (best < 0 || b[j] > b[best])) best = j;
+	}
+	return (best < 0 ? mx : best);
+}
+
+/* Moves to bring A[i] and B[j] on top together: 4 ways, the cheapest. */
+static int turk_cost(int i, int j, int na, int nb, int *way)
+{
+	int c[4] = {i > j ? i : j, (na - i) > (nb - j) ? na - i : nb - j,
+		i + nb - j, na - i + j};
+
+	*way = 0;
+	for (int k = 1; k < 4; k++)
+		if (c[k] < c[*way]) *way = k;
+	return (c[*way]);
+}
+
+static void spin(int *s, int n, int count, int rev, const char *op)
+{
+	while (count-- > 0) { rot(s, n, rev); puts(op); }
+}
+
+static void turk_push(int *a, int *na, int *b, int *nb, int i)
+{
+	int j = b_target(b, *nb, a[i]), way, ri = i, rj = j;
+
+	turk_cost(i, j, *na, *nb, &way);
+	if (way == 0)
+		for (; ri > 0 && rj > 0; ri--, rj--) { rot(a, *na, 0); rot(b, *nb, 0); puts("rr"); }
+	if (way == 1)
+	{
+		ri = *na - i; rj = *nb - j;
+		for (; ri > 0 && rj > 0; ri--, rj--) { rot(a, *na, 1); rot(b, *nb, 1); puts("rrr"); }
+		spin(a, *na, ri, 1, "rra"); spin(b, *nb, rj, 1, "rrb");
+	}
+	if (way == 0) { spin(a, *na, ri, 0, "ra"); spin(b, *nb, rj, 0, "rb"); }
+	if (way == 2) { spin(a, *na, i, 0, "ra"); spin(b, *nb, *nb - j, 1, "rrb"); }
+	if (way == 3) { spin(a, *na, *na - i, 1, "rra"); spin(b, *nb, j, 0, "rb"); }
+	push(a, na, b, nb, "pb");
+}
+
+static void sort_three(int *a, int na)
+{
+	while (!(na < 3 || (a[0] < a[1] && a[1] < a[2])))
+	{
+		if (a[0] > a[1] && a[0] > a[2]) { rot(a, na, 0); puts("ra"); }
+		else if (a[1] > a[0] && a[1] > a[2]) { rot(a, na, 1); puts("rra"); }
+		else { int t = a[0]; a[0] = a[1]; a[1] = t; puts("sa"); }
+	}
+	if (na == 2 && a[0] > a[1]) { int t = a[0]; a[0] = a[1]; a[1] = t; puts("sa"); }
+}
+
+/* Turk: pb 2, then the cheapest (or the top) into its place in B, until 3
+** are left; sort them; pa each one into its place in A; min on top. */
+static int turk_sort(int n, int *a)
+{
+	const char *mode = getenv("PS_ALGO");
+	int b[1000], na = n, nb = 0;
+
+	if (!mode || strncmp(mode, "turk", 4))
+		return (0);
+	while (na > 3 && nb < 2) push(a, &na, b, &nb, "pb");
+	while (na > 3)
+	{
+		int best = 0, bc = 1 << 30, way;
+		for (int i = 0; i < na && strcmp(mode, "turk:top"); i++)
+		{
+			int c = turk_cost(i, b_target(b, nb, a[i]), na, nb, &way);
+			if (c < bc) { bc = c; best = i; }
+		}
+		turk_push(a, &na, b, &nb, best);
+	}
+	sort_three(a, na);
+	while (nb)
+	{
+		int t = -1, mn = 0;
+		for (int i = 0; i < na; i++)
+		{
+			if (a[i] < a[mn]) mn = i;
+			if (a[i] > b[0] && (t < 0 || a[i] < a[t])) t = i;
+		}
+		t = t < 0 ? mn : t;
+		if (t <= na / 2) spin(a, na, t, 0, "ra"); else spin(a, na, na - t, 1, "rra");
+		push(b, &nb, a, &na, "pa");
+	}
+	int mn = 0;
+	for (int i = 0; i < na; i++) if (a[i] < a[mn]) mn = i;
+	if (mn <= na / 2) spin(a, na, mn, 0, "ra"); else spin(a, na, na - mn, 1, "rra");
+	return (1);
+}
+
 /* PS_CHUNKS=N: N chunks of equal rank ranges, each pushed whole to B
 ** (ra until a number of the chunk is on top), then the biggest of B back
 ** each time. N:half also does rb for the lower half of each chunk.
@@ -177,14 +278,16 @@ static int chunk_sort(int n, char **argv)
 	static const int irr[] = {10, 35, 50, 85, 100};
 	int a[1000], b[1000], na = n, nb = 0, k, lo = 0;
 
-	if (!mode || !*mode)
-		return (0);
 	for (int i = 0; i < n; i++)
 	{
 		a[i] = 0;
 		for (int j = 0; j < n; j++)
 			a[i] += atol(argv[j + 1]) < atol(argv[i + 1]);
 	}
+	if (turk_sort(n, a))
+		return (1);
+	if (!mode || !*mode)
+		return (0);
 	if (!strcmp(mode, "window"))
 		return (window_sort(a, n), 1);
 	k = strcmp(mode, "irr") ? atoi(mode) : 5;

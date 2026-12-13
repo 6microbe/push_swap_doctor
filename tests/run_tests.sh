@@ -53,7 +53,7 @@ run() {
 
 # chunks NAME WANT PATTERN MODE SIZE SEED [OPTIONS]: chunk detection on the
 # fake push_swap (PS_CHUNKS=MODE). WANT: has (PATTERN in the report),
-# lacks (PATTERN not in it) or none (no chunks, no window), and still
+# lacks (PATTERN not in it) or none (no chunks, window or Turk), and still
 # sorted. Fixed seeds: never flaky.
 chunks() {
 	name=$1; want=$2; pattern=$3; mode=$4; size=$5; seed=$6; shift 6
@@ -62,7 +62,7 @@ chunks() {
 	if [ "$want" = has ] && printf "%s" "$out" | grep -q -- "$pattern"; then
 		ok "$name"
 	elif [ "$want" = none ] && printf "%s" "$out" | grep -q "OK, sorted" \
-		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]\|Window"; then
+		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]\|Window\|Turk        B"; then
 		ok "$name"
 	elif [ "$want" = lacks ] && printf "%s" "$out" | grep -q "OK, sorted" \
 		&& ! printf "%s" "$out" | grep -q -- "$pattern"; then
@@ -200,6 +200,11 @@ chunks "selection sort: no chunks"    none ""  ""     100 11
 chunks "too few numbers: no guess"    none ""  5      40  12
 chunks "--chunks 4 forced"            has  "Chunks      4 of about 25 numbers (from --chunks)" "" 100 13 --chunks 4
 PS_BUG=flags chunks "medium but none: said"  has "Chunks      not detected" 1 100 14 --medium
+PS_ALGO=turk chunks "Turk: each push the cheapest" has "each of the 95 pushes was the cheapest" "" 100 21
+PS_ALGO=turk chunks "Turk, 500 numbers"          has "each of the 495 pushes was the cheapest" "" 500 22
+PS_ALGO=turk:top chunks "Turk: not the cheapest"   has "pushes were not the cheapest, +" "" 100 23
+chunks "chunks are not Turk"          lacks "Turk        B"  5      500 2
+chunks "a window is not Turk"         lacks "Turk        B"  window 500 10
 out=$(./ps_doctor -n ./tests/push_swap --chunks 0 3 2 1 2>&1); [ $? = 2 ] && ok "--chunks 0 refused" || ko "--chunks 0 refused"
 
 echo "analyzer fuzz (rewrite must end in the same state and never be longer)"

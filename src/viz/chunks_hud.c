@@ -51,14 +51,17 @@ static int	current_chunk(t_viz *v, int *in_b)
 }
 
 /*
-** Sliding window, while pushing to B: in A, the numbers the window lets
-** through now are bright, the others dim. B keeps the usual colors.
+** While pushing to B, in A: for a sliding window, the numbers it lets
+** through now are bright, the others dim; for B kept in order, see
+** turk_color. B keeps the usual colors.
 */
 int	stack_color(t_viz *v, int rank, int in_a)
 {
 	const t_chunks	*c;
 
 	c = &v->r->ch;
+	if (v->r->tk.count && in_a && v->index < c->end)
+		return (turk_color(v, rank));
 	if (!c->window || !in_a || v->index >= c->end || c->id[rank] < 0)
 		return (bar_color(v, rank));
 	if (c->id[rank] <= v->ps.b.size + c->window)
