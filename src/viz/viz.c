@@ -106,6 +106,7 @@ int	viz_open(const int *ranks, int n, const t_ops *ops, const t_report *r)
 {
 	t_viz	v;
 
+	fflush(stdout);
 	memset(&v, 0, sizeof(v));
 	v.ranks = ranks;
 	v.n = n;

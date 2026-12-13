@@ -16,6 +16,21 @@
 #include "ps_doctor.h"
 
 /*
+** Why arg cannot be run: it is not there at all, or it is not a program.
+*/
+static void	no_program(const char *arg)
+{
+	if (access(arg, F_OK) != 0)
+		fprintf(stderr, "Error: %s does not exist. Give your project "
+			"folder\n(like ../push_swap or ../ft_pushswap) or the path "
+			"to push_swap\n", arg);
+	else
+		fprintf(stderr, "Error: cannot run %s: is it built with make? "
+			"Give the path to push_swap,\nlike ../push_swap/push_swap "
+			"or just your project folder\n", arg);
+}
+
+/*
 ** The program to run: push_swap itself, or the push_swap inside a project
 ** folder, whatever the folder is called (../ft_pushswap works).
 ** NULL, with the reason printed, when there is nothing to run.
@@ -29,9 +44,7 @@ const char	*find_program(const char *arg)
 	{
 		if (access(arg, X_OK) == 0)
 			return (arg);
-		fprintf(stderr, "Error: cannot run %s: is it built with make? "
-			"Give the path to push_swap,\nlike ../push_swap/push_swap "
-			"or just your project folder\n", arg);
+		no_program(arg);
 		return (NULL);
 	}
 	len = strlen(arg);

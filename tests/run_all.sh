@@ -182,7 +182,8 @@ fi
 part "Paths and rights"
 printf 'int main(void){return 0;}\n' > "$TMP/noexec.c"; cc -o "$TMP/noexec" "$TMP/noexec.c"
 chmod 644 "$TMP/noexec"
-t "missing program"       2 "cannot run"  "./ps_doctor -n ./nothing_here/push_swap 3 2 1"
+t "missing program"       2 "does not exist"  "./ps_doctor -n ./nothing_here/push_swap 3 2 1"
+t "missing folder"        2 "does not exist"  "./ps_doctor -n ../no_such_project 3 2 1"
 t "folder without push_swap (run)"   2 "no push_swap in" "./ps_doctor -n include 3 2 1"
 t "folder without push_swap (batch)" 2 "no push_swap in" "./ps_doctor --batch include 5"
 t "folder without push_swap (eval)"  2 "no push_swap in" "./ps_doctor --eval include"
@@ -217,6 +218,10 @@ t "no X11: -n works" 0 "OK, sorted" "'$C/ps_doctor' -n '$C/tests/push_swap' 3 2 
 t "no X11: without -n, report and no crash" 0 "OK, sorted" "'$C/ps_doctor' '$C/tests/push_swap' 3 2 1"
 t "no screen (DISPLAY unset): no crash, no hang" 0 "OK, sorted" \
 	"env -u DISPLAY -u WAYLAND_DISPLAY ./ps_doctor tests/push_swap 3 2 1"
+if [ -n "$DISPLAY" ]; then
+	t "window open: the report is already written" 0 "OK, sorted" \
+		"./ps_doctor tests/push_swap 3 2 1 > $TMP/w.txt 2>&1 & p=\$!; sleep 2; cat $TMP/w.txt; kill \$p; wait \$p 2> /dev/null; exit 0"
+fi
 
 # ------------------------------------------------------------ colors
 part "Colors"

@@ -145,6 +145,8 @@ batch "debug text on stderr"      0 "Failed *.*0"    stderr  3
 batch "reads stdin"               0 "Failed *.*0"    stdin   3
 batch "endless output"            1 "more than 64"   spam    3
 out=$(./ps_doctor --batch ./nope 3 2>&1); [ $? = 2 ] && ok "missing program" || ko "missing program"
+out=$(./ps_doctor -n ../no_such_project 3 2 1 2>&1)
+[ $? = 2 ] && printf "%s" "$out" | grep -q "does not exist" && ok "missing folder: said so" || ko "missing folder: said so"
 out=$(./ps_doctor --batch ./include 3 2>&1); [ $? = 2 ] && printf "%s" "$out" | grep -q "no push_swap in" && ok "folder instead of push_swap" || ko "folder instead of push_swap"
 
 echo "eval mode"
