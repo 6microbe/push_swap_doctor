@@ -5,7 +5,7 @@
 <p>
   <img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK">
   <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo">
-  <img src="https://img.shields.io/badge/tests-148%2F148-brightgreen" alt="148 tests">
+  <img src="https://img.shields.io/badge/tests-174%2F174-brightgreen" alt="174 tests">
 </p>
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il montre où tu gaspilles des coups, combien il faut en couper pour 5/5, repère les crashs et les fuites, et rejoue ton tri dans une fenêtre.
@@ -54,6 +54,13 @@ Where you waste moves:
 **Chunks :** chaque chunk a sa couleur, et le haut de la fenêtre affiche « chunk 3 / 5 » et combien de ses nombres sont déjà dans B. **Fenêtre glissante** (`rang <= dans B + k`) : la largeur k est lue dans tes coups (« 18 to 19 » quand ils ne la donnent pas à coup sûr), et les nombres que la fenêtre laisse passer sont en turquoise.
 **Turk** (B gardé trié) : le prochain nombre poussé est en jaune, un moins cher en turquoise, sa place dans B en blanc. Au retour (A gardé trié), pareil pour chaque `pa`. **Sélection** : le plus petit de A est en turquoise, avec le chemin le plus court. **Quicksort** : pendant chaque partition, ce qui part dans l'autre pile est en turquoise ; avec 2 pivots, les 3 zones ont chacune leur couleur, avec la profondeur de récursion. Rien n'est deviné : sinon c'est « not detected », et `--chunks N` impose N tranches égales.
 
+- **Insertion** (O(n²)) : chaque `pb` prend le haut de A et B tourne jusqu'à sa place (en blanc) ; les tours de B trop longs sont comptés.
+- **Bubble** (O(n²)) : `sa` + `ra` dans A seule ; les 2 nombres comparés sont en blanc, les tours complets de A sans échange sont comptés.
+- **Block / bucket / range sort** (O(n√n)) : ce sont des chunks, affichés comme tels avec ces noms.
+- **Merge sort** (O(n log n)) : chaque fusion de 2 runs triés, les 2 têtes comparées en blanc ; les blocs remontés par le long chemin sont comptés.
+- **Radix MSD** (O(n log n)) : un quicksort dont les coupes tombent sur les bits des rangs (64, puis 32 et 96…).
+- **Heap sort** et **arbre binaire indexé** : impossibles à reconnaître, ils ne laissent aucune trace dans les coups (un heap sort joue ceux d'une sélection).
+
 ## Un problème ?
 
 | Tu vois | Fais |
@@ -69,6 +76,6 @@ Sinon, ouvre une [issue](https://github.com/6microbe/push_swap_doctor/issues).
 
 ## Pour les curieux
 
-`make test` (148 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
+`make test` (174 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
 
 <p align="center">⭐ Si push_swap doctor t'a fait gagner des points, une étoile fait plaisir.</p>

@@ -89,7 +89,8 @@ static int	viz_init(t_viz *v)
 		return (0);
 	if (v->mark)
 		memset(v->mark, -1, sizeof(int) * v->n);
-	v->radix = looks_like_radix(v->n, v->ops);
+	if (v->r->mg.count == 0)
+		v->radix = looks_like_radix(v->n, v->ops);
 	v->bits = 1;
 	while ((v->n - 1) >> v->bits)
 		v->bits++;

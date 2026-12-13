@@ -85,9 +85,7 @@ static void	run_close(t_quick *q, const t_qrun *r, int end)
 	p->end = end;
 	p->moved = r->moved;
 	p->in_a = (r->kind == 1);
-	p->split = r->hi_kept + 1;
-	if (p->in_a)
-		p->split = r->lo_kept;
+	part_bounds(p, r);
 	q->in_a += p->in_a;
 	q->in_b += !p->in_a;
 }

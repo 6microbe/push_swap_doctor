@@ -81,7 +81,7 @@ int	turk_color(t_viz *v, int rank, int in_a)
 		return (bar_color(v, rank));
 	if (rank == t->pick[k])
 		return (C_BIT);
-	if (rank == t->best[k] && t->cost[k] > t->low[k])
+	if (rank == t->best[k] && t->cost[k] > t->low[k] && !t->insert)
 		return (C_WIN);
 	return (C_OUT);
 }
@@ -96,7 +96,7 @@ void	draw_turk(t_viz *v)
 	int				k;
 
 	t = &v->r->tk;
-	if (draw_back(v) || t->count == 0)
+	if (draw_back(v) || t->count == 0 || draw_insert(v))
 		return ;
 	k = turk_next(t, v->index);
 	if (k < 0)

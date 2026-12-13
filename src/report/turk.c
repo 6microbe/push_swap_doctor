@@ -13,6 +13,7 @@
 #include "ps_doctor.h"
 
 #define YELLOW "\033[33m"
+#define DIM "\033[2m"
 #define RESET "\033[0m"
 
 /*
@@ -36,7 +37,7 @@ static void	print_back(const t_report *r)
 	const t_turk	*t;
 
 	t = &r->tb;
-	if (t->count == 0 && r->tk.count == 0)
+	if (t->count == 0 && (r->tk.count == 0 || r->tk.insert))
 		return ;
 	if (t->count == 0 && t->why == TB_TOP)
 		out("Turk return not detected (top of B each time: no choice to "
@@ -63,7 +64,9 @@ void	print_turk(const t_report *r)
 	const t_turk	*t;
 
 	t = &r->tk;
-	if (t->count && t->worse == 0)
+	if (t->insert)
+		print_insert(t);
+	else if (t->count && t->worse == 0)
 		out("Turk        B kept in order: each of the %d pushes was the "
 			"cheapest\n", t->count);
 	else if (t->count)
@@ -108,12 +111,16 @@ void	print_quick(const t_report *r)
 	q = &r->qk;
 	if (q->count == 0)
 		return ;
-	if (!q->two)
-	{
+	if (q->msd == 1)
+		print_msd(q);
+	else if (!q->two)
 		out("Quicksort   %d splits around a pivot (%d of A, %d of B)\n",
 			q->count, q->in_a, q->in_b);
+	if (q->msd == 2)
+		out("            " DIM "too few splits to tell a median pivot from "
+			"the bits of the ranks\n            (radix MSD)" RESET "\n");
+	if (!q->two)
 		return ;
-	}
 	out("Quicksort   2 pivots: %d splits into 3 zones (%d of A, %d of B), "
 		"recursion depth %d\n", q->count, q->in_a, q->in_b, q->depth);
 	out("            first split: rank < %d | < %d | the rest (rank 0 = "

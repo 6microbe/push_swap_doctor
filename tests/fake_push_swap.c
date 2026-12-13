@@ -11,7 +11,13 @@
 ** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=quick: quicksort; quick2: with 2 pivots.
 ** PS_ALGO=radix: binary radix sort (radix:b also sorts B on the next bit). PS_ALGO=turk: cost-based (Turk) sort; turk:both pushes all but 3
 ** and brings B back by cost (turk:bad forgets rr/rrr); turk:top pushes the top of A each
-** time instead of the cheapest (B still kept in order: a worse Turk).
+** time instead of the cheapest (an insertion sort, with rrr); turk:add prices
+** ra/rb apart, no rr/rrr (not always the cheapest). PS_ALGO=insert: insertion
+** sort (insert:bad turns B with rb only). PS_ALGO=bubble: bubble sort in A
+** (bubble:bad: no early stop). PS_ALGO=bucket: bucket sort (bucket:bad: ra
+** only, 2 buckets). PS_ALGO=merge: merge sort on 2 stacks (merge:bad: the
+** long way back). PS_ALGO=msd: radix MSD, a quicksort split on the bits of
+** the ranks (msd:bad also turns a whole stack back for nothing).
 **   flags     knows --simple, --medium, --complex, --adaptive and --bench
 **             (new subject). Without it, an option is an Error. */
 #include <ctype.h>
@@ -305,13 +311,19 @@ static int turk_back_sort(int n, int *a, int bad)
 /* PS_ALGO=quick: quicksort. A segment (top s of A) is split around its
 ** median: smaller to B (pb), the rest ra; then rra to put them back (unless
 ** the segment is all of A). B segments: bigger to A (pa), the rest rb. */
-static int qa[1000], qb[1000], qna, qnb;
+static int qa[1000], qb[1000], qna, qnb, q_msd, q_bad;
 
+/* PS_ALGO=msd: the same, but split on the highest bit where the smallest
+** and the biggest rank of the segment differ (radix MSD: 64 for 0..99,
+** then 32 and 96...). msd:bad also turns a whole stack back for nothing. */
 static int q_median(int *s, int len)
 {
-	int lo = 1 << 30, hi = -1;
+	int lo = 1 << 30, hi = -1, d = 0;
 	for (int i = 0; i < len; i++) { if (s[i] < lo) lo = s[i]; if (s[i] > hi) hi = s[i]; }
-	return (lo + hi + 1) / 2;
+	if (!q_msd)
+		return (lo + hi + 1) / 2;
+	while ((lo ^ hi) >> (d + 1)) d++;
+	return (hi >> d) << d;
 }
 
 static void quick_b(int len);
@@ -331,7 +343,7 @@ static void quick_a(int len)
 		if (qa[0] < piv) { push(qa, &qna, qb, &qnb, "pb"); pushed++; }
 		else { rot(qa, qna, 0); puts("ra"); kept++; }
 	}
-	if (qna > len - pushed)
+	if (qna > len - pushed || q_bad)
 		spin(qa, qna, kept, 1, "rra");
 	quick_a(len - pushed);
 	quick_b(pushed);
@@ -355,7 +367,7 @@ static void quick_b(int len)
 		if (qb[0] >= piv) { push(qb, &qnb, qa, &qna, "pa"); pushed++; }
 		else { rot(qb, qnb, 0); puts("rb"); kept++; }
 	}
-	if (qnb > len - pushed)
+	if (qnb > len - pushed || q_bad)
 		spin(qb, qnb, kept, 1, "rrb");
 	quick_a(pushed);
 	quick_b(len - pushed);
@@ -522,6 +534,134 @@ static int sel_sort(int n, int *a)
 
 /* Turk: pb 2, then the cheapest (or the top) into its place in B, until 3
 ** are left; sort them; pa each one into its place in A; min on top. */
+/* PS_ALGO=insert: insertion sort, each pb takes the top of A and B turns
+** the shortest way to its place (B kept in decreasing order); insert:bad
+** always turns B with rb, even when rrb is shorter. Then all back. */
+static int insert_sort(int n, int *a, int bad)
+{
+	int b[1000], na = n, nb = 0;
+
+	while (na)
+	{
+		int j = nb ? b_target(b, nb, a[0]) : 0;
+		if (bad || j <= nb - j) spin(b, nb, j, 0, "rb");
+		else spin(b, nb, nb - j, 1, "rrb");
+		push(a, &na, b, &nb, "pb");
+	}
+	int mx = 0;
+	for (int j = 0; j < nb; j++) if (b[j] > b[mx]) mx = j;
+	if (bad || mx <= nb - mx) spin(b, nb, mx, 0, "rb");
+	else spin(b, nb, nb - mx, 1, "rrb");
+	while (nb) push(b, &nb, a, &na, "pa");
+	return (1);
+}
+
+static int sorted_a(const int *a, int n)
+{
+	for (int i = 1; i < n; i++) if (a[i - 1] > a[i]) return (0);
+	return (1);
+}
+
+/* PS_ALGO=bubble: bubble sort in A only. A pass: sa when the 2 on top are
+** out of order, then ra, n - 1 times, then ra once more (A back to its
+** turn). Stops once A is sorted; bubble:bad always plays n - 1 passes. */
+static int bubble_sort(int n, int *a, int bad)
+{
+	for (int pass = 0; pass < n - 1; pass++)
+	{
+		if (!bad && sorted_a(a, n))
+			break ;
+		for (int i = 0; i < n - 1; i++)
+		{
+			if (a[0] > a[1]) { int t = a[0]; a[0] = a[1]; a[1] = t; puts("sa"); }
+			rot(a, n, 0); puts("ra");
+		}
+		rot(a, n, 0); puts("ra");
+	}
+	return (1);
+}
+
+/* PS_ALGO=bucket: bucket sort, sqrt(n) * 3 / 2 buckets of equal rank
+** ranges. For each bucket, the nearest of its numbers comes on top of A
+** the shortest way (ra or rra), then pb; then the biggest of B each time.
+** bucket:bad: always ra, and 2 buckets only (much longer). */
+static int bucket_sort(int n, int *a, int bad)
+{
+	int b[1000], na = n, nb = 0, k = 1;
+
+	while ((k + 1) * (k + 1) <= n) k++;
+	k = bad ? 2 : k * 3 / 2;
+	for (int c = 0; c < k; c++)
+	{
+		int lo = n * c / k, hi = n * (c + 1) / k;
+		for (int left = hi - lo; left > 0; left--)
+		{
+			int up = 0, down = 0;
+			while (!(a[up] >= lo && a[up] < hi)) up++;
+			while (!(a[na - 1 - down] >= lo && a[na - 1 - down] < hi)) down++;
+			if (bad || up <= down + 1) spin(a, na, up, 0, "ra");
+			else spin(a, na, down + 1, 1, "rra");
+			push(a, &na, b, &nb, "pb");
+		}
+	}
+	pull_back(a, &na, b, &nb);
+	return (1);
+}
+
+/* PS_ALGO=merge: top-down merge sort on 2 stacks. ms(s, len) sorts the
+** top len numbers of stack s (0 = A, 1 = B) smallest on top: half goes to
+** the other stack and is sorted there, the rest is sorted here, then the 2
+** runs are merged to the bottom of s (smaller top first: rX, or pX + rX),
+** and the block comes back on top with rrX (none when it is the whole
+** stack). merge:bad brings it back with rX the long way. */
+static int ms_st[2][1000], ms_n[2], ms_bad;
+
+static void ms_op(int s, const char *op)
+{
+	int *x = ms_st[s], *y = ms_st[!s];
+
+	if (op[0] == 'p') push(y, &ms_n[!s], x, &ms_n[s], op);
+	else if (op[1] == 'r' && op[2]) { rot(x, ms_n[s], 1); puts(op); }
+	else { rot(x, ms_n[s], 0); puts(op); }
+}
+
+static void ms(int s, int len)
+{
+	static const char *r[2] = {"ra", "rb"}, *rr_[2] = {"rra", "rrb"},
+		*p[2] = {"pa", "pb"};
+	int h = len / 2, from_s = len - h, from_o = h;
+
+	if (len < 2)
+		return ;
+	for (int i = 0; i < h; i++) ms_op(!s, p[!s]);
+	ms(s, len - h);
+	ms(!s, h);
+	while (from_s || from_o)
+	{
+		if (from_o && (!from_s || ms_st[!s][0] < ms_st[s][0]))
+		{ ms_op(s, p[s]); from_o--; }
+		else
+			from_s--;
+		ms_op(s, r[s]);
+	}
+	if (ms_n[s] == len)
+		return ;
+	if (ms_bad)
+		for (int i = 0; i < ms_n[s] - len; i++) ms_op(s, r[s]);
+	else
+		for (int i = 0; i < len; i++) ms_op(s, rr_[s]);
+}
+
+static int merge_sort(int n, int *a, int bad)
+{
+	memcpy(ms_st[0], a, sizeof(int) * n);
+	ms_n[0] = n;
+	ms_n[1] = 0;
+	ms_bad = bad;
+	ms(0, n);
+	return (1);
+}
+
 static int turk_sort(int n, int *a)
 {
 	const char *mode = getenv("PS_ALGO");
@@ -529,7 +669,9 @@ static int turk_sort(int n, int *a)
 
 	if (mode && !strcmp(mode, "sel"))
 		return (sel_sort(n, a));
-	if (mode && !strcmp(mode, "quick"))
+	q_msd = mode && !strncmp(mode, "msd", 3);
+	q_bad = mode && !strcmp(mode, "msd:bad");
+	if (mode && (!strcmp(mode, "quick") || q_msd))
 		return (quick_sort(n, a));
 	if (mode && !strcmp(mode, "quick2"))
 		return (quick2_sort(n, a));
@@ -537,6 +679,14 @@ static int turk_sort(int n, int *a)
 		return (radix_sort(n, a));
 	if (mode && !strcmp(mode, "radix:b"))
 		return (radix_b_sort(n, a));
+	if (mode && !strncmp(mode, "merge", 5))
+		return (merge_sort(n, a, !strcmp(mode, "merge:bad")));
+	if (mode && !strncmp(mode, "bucket", 6))
+		return (bucket_sort(n, a, !strcmp(mode, "bucket:bad")));
+	if (mode && !strncmp(mode, "bubble", 6))
+		return (bubble_sort(n, a, !strcmp(mode, "bubble:bad")));
+	if (mode && !strncmp(mode, "insert", 6))
+		return (insert_sort(n, a, !strcmp(mode, "insert:bad")));
 	if (!mode || strncmp(mode, "turk", 4))
 		return (0);
 	if (!strcmp(mode, "turk:both") || !strcmp(mode, "turk:bad"))
@@ -547,7 +697,10 @@ static int turk_sort(int n, int *a)
 		int best = 0, bc = 1 << 30, way;
 		for (int i = 0; i < na && strcmp(mode, "turk:top"); i++)
 		{
-			int c = turk_cost(i, b_target(b, nb, a[i]), na, nb, &way);
+			int j = b_target(b, nb, a[i]);
+			int c = turk_cost(i, j, na, nb, &way);
+			if (!strcmp(mode, "turk:add"))
+				c = (i < na - i ? i : na - i) + (j < nb - j ? j : nb - j);
 			if (c < bc) { bc = c; best = i; }
 		}
 		turk_push(a, &na, b, &nb, best);

@@ -48,6 +48,7 @@ void	print_target(int n, int count)
 /*
 ** Radix sort only uses pb, pa and ra (rb too when B is sorted on the next
 ** bit), and pushes each number many times. Returns 2 when rb was played.
+** A merge sort can use only those too: callers skip it when one is seen.
 */
 int	looks_like_radix(int n, const t_ops *ops)
 {
@@ -96,7 +97,7 @@ void	print_advice(int n, const t_ops *ops, const t_report *r)
 			"for 5/5\n");
 		return ;
 	}
-	if (looks_like_radix(n, ops))
+	if (!r->mg.count && looks_like_radix(n, ops))
 		print_radix(looks_like_radix(n, ops));
 	else
 		out("Advice      too many moves, even without the wasted ones: "

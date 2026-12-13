@@ -63,6 +63,10 @@ int	stack_color(t_viz *v, int rank, int in_a)
 	c = &v->r->ch;
 	if (v->r->qk.count)
 		return (quick_color(v, rank, in_a));
+	if (v->r->bb.passes)
+		return (bubble_color(v, rank, in_a));
+	if (v->r->mg.count)
+		return (merge_color(v, rank, in_a));
 	if (v->r->tk.count && v->index < c->end)
 		return (turk_color(v, rank, in_a));
 	if (v->r->tb.count && v->index > v->r->tb.start)

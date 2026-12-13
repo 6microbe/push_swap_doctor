@@ -54,7 +54,8 @@ run() {
 # chunks NAME WANT PATTERN MODE SIZE SEED [OPTIONS]: chunk detection on the
 # fake push_swap (PS_CHUNKS=MODE). WANT: has (PATTERN in the report),
 # lacks (PATTERN not in it) or none (no chunks, window, Turk (either way),
-# selection or quicksort), and still sorted. Fixed seeds: never flaky.
+# insertion, bubble, merge, selection, quicksort or radix MSD), and still
+# sorted. Fixed seeds: never flaky.
 chunks() {
 	name=$1; want=$2; pattern=$3; mode=$4; size=$5; seed=$6; shift 6
 	nums=$(awk -v n="$size" -v s="$seed" 'BEGIN { srand(s); for (i = 1; i <= n; i++) printf "%d ", int(rand() * 1000000) * 1000 + i }')
@@ -62,7 +63,7 @@ chunks() {
 	if [ "$want" = has ] && printf "%s" "$out" | grep -q -- "$pattern"; then
 		ok "$name"
 	elif [ "$want" = none ] && printf "%s" "$out" | grep -q "OK, sorted" \
-		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]\|Window\|^Turk\|^Selection\|^Quicksort"; then
+		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]\|Window\|^Turk\|^Selection\|^Quicksort\|^Insertion\|^Bubble\|^Merge\|^Radix MSD"; then
 		ok "$name"
 	elif [ "$want" = lacks ] && printf "%s" "$out" | grep -q "OK, sorted" \
 		&& ! printf "%s" "$out" | grep -q -- "$pattern"; then
@@ -220,8 +221,34 @@ chunks "--chunks 4 forced"            has  "Chunks      4 of about 25 numbers (f
 PS_BUG=flags chunks "medium but none: said"  has "Chunks      not detected" 1 100 14 --medium
 PS_ALGO=turk chunks "Turk: each push the cheapest" has "each of the 95 pushes was the cheapest" "" 100 21
 PS_ALGO=turk chunks "Turk, 500 numbers"          has "each of the 495 pushes was the cheapest" "" 500 22
-PS_ALGO=turk:top chunks "Turk: not the cheapest"   has "Turk        B kept in order: .*pushes were not the cheapest" "" 100 23
-PS_ALGO=turk:top chunks "Turk: cost at each choice" has "^            +[0-9]* moves at the time of each choice (the total can differ)$" "" 100 23
+PS_ALGO=turk:add chunks "Turk: not the cheapest"   has "Turk        B kept in order: .*pushes were not the cheapest" "" 100 23
+PS_ALGO=turk:add chunks "Turk: cost at each choice" has "^            +[0-9]* moves at the time of each choice (the total can differ)$" "" 100 23
+PS_ALGO=insert chunks "insertion, 100 numbers"   has "^Insertion   O(n^2): each pb took the top of A" "" 100 23
+PS_ALGO=insert chunks "insertion, shortest turn" has "B turned the shortest way each time" "" 500 24
+PS_ALGO=insert:bad chunks "insertion: long way"  has "took more moves than the shortest turn of B.*, +[0-9]* moves" "" 100 23
+PS_ALGO=turk:top chunks "top of A each time: insertion" lacks "^Turk " "" 100 23
+PS_ALGO=turk:add chunks "Turk is not insertion"  lacks "^Insertion" "" 100 23
+PS_ALGO=insert chunks "insertion, 5 numbers: no guess" none "" "" 5 25
+PS_ALGO=bubble chunks "bubble, 100 numbers"      has "^Bubble      O(n^2): [0-9]* passes of sa and ra over A" "" 100 27
+PS_ALGO=bubble chunks "bubble, 500 numbers"      has "^Bubble      O(n^2): " "" 500 28
+PS_ALGO=bubble:bad chunks "bubble: turns for nothing" has "full turn(s) of A without a swap.*, +[0-9]* moves" "" 100 27
+PS_ALGO=bubble chunks "bubble is nothing else"   lacks "^Insertion\|^Selection\|^Turk\|^Quicksort\|^Chunks      [0-9]\|^Window" "" 100 27
+PS_ALGO=bubble chunks "bubble, 5 numbers: no guess" none "" "" 5 29
+PS_ALGO=bucket chunks "bucket sort: seen as chunks" has "^Chunks      15 of about" "" 100 30
+PS_ALGO=bucket chunks "chunks: other names, class" has "O(n sqrt n): a chunk sort, also called block, bucket or range sort" "" 500 31
+PS_ALGO=bucket:bad chunks "bucket sort, 2 buckets"   has "^Chunks      2 of about 250" "" 500 31
+PS_ALGO=merge chunks "merge sort, 100 numbers"   has "^Merge       O(n log n): 99 merges of 2 sorted runs" "" 100 32
+PS_ALGO=merge chunks "merge sort, 500 numbers"   has "no block came back on top the long way" "" 500 33
+PS_ALGO=merge:bad chunks "merge: back the long way" has "block(s) came back on top the long way.*, +[0-9]* moves" "" 100 32
+PS_ALGO=merge:bad chunks "merge with ra/rb: no radix" lacks "looks like radix" "" 100 32
+PS_ALGO=merge chunks "merge sort, 5 numbers: no guess" none "" "" 5 34
+PS_ALGO=msd chunks "radix MSD, 100 numbers"   has "^Radix MSD   O(n log n): [0-9]* splits on the bits of the ranks" "" 100 35
+PS_ALGO=msd chunks "radix MSD: uneven first split" has "the first split is rank < 256: .*256 and 244 numbers" "" 500 36
+PS_ALGO=msd chunks "radix MSD is not quicksort" lacks "^Quicksort" "" 100 35
+PS_ALGO=quick chunks "quicksort is not radix MSD" lacks "^Radix MSD" "" 100 35
+PS_ALGO=msd chunks "128 numbers: MSD = median" lacks "^Radix MSD" "" 128 37
+PS_ALGO=msd chunks "radix MSD, 5 numbers: no guess" none "" "" 5 38
+PS_ALGO=msd chunks "20 numbers: median or MSD?" has "too few splits to tell a median pivot from the bits" "" 20 39
 chunks "chunks are not Turk"          lacks "Turk        B"  5      500 2
 chunks "chunks are not selection"     lacks "^Selection"  5      500 2
 PS_ALGO=quick chunks "quicksort, 100 numbers"   has "Quicksort   " "" 100 25

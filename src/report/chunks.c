@@ -99,6 +99,8 @@ void	print_chunks(const t_report *r)
 {
 	print_turk(r);
 	print_select(r);
+	print_bubble(&r->bb);
+	print_merge(&r->mg);
 	print_quick(r);
 	print_window(&r->ch);
 	if (r->ch.k == 0 && r->ch.window == 0 && chunks_expected())
@@ -110,5 +112,8 @@ void	print_chunks(const t_report *r)
 	print_sizes(&r->ch);
 	if (r->ch.forced)
 		out(DIM " (from --chunks)" RESET);
+	else
+		out("\n            O(n sqrt n): a chunk sort, also called block, "
+			"bucket or range sort");
 	out("\n");
 }

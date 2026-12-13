@@ -94,7 +94,10 @@ int	find_quick(const int *ranks, int n, const t_ops *ops, t_report *r)
 	if (q->p && q->who && !try_two(ranks, n, ops, q))
 		try_one(ranks, n, ops, q);
 	if (q->p && q->who && q->count >= MIN_SPLITS && q->in_a && q->in_b)
+	{
 		chunks_free(&r->ch);
+		find_msd(q, n);
+	}
 	else
 		quick_free(q);
 	return (1);

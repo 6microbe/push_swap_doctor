@@ -108,4 +108,6 @@ void	report_free(t_report *r)
 	turk_free(&r->tk);
 	turk_free(&r->tb);
 	quick_free(&r->qk);
+	bubble_free(&r->bb);
+	merge_free(&r->mg);
 }

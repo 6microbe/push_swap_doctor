@@ -158,6 +158,10 @@ typedef struct s_chunks
 ** the moves they cost more. The same for the way back (pa into A kept in
 ** order): start, the first pa (not judged); chosen, the pa that took a
 ** number below the top of B; why, TB_TOP when none did (nothing chosen).
+** spent: the moves played before each push. chose: pushes of another
+** number than the top of A left by the last pb; none makes an insertion
+** sort (insert), with longway pushes that took long_extra moves more than
+** the shortest turn of B.
 */
 typedef struct s_turk
 {
@@ -166,6 +170,7 @@ typedef struct s_turk
 	int	*cost;
 	int	*best;
 	int	*low;
+	int	*spent;
 	int	count;
 	int	worse;
 	int	extra;
@@ -173,6 +178,10 @@ typedef struct s_turk
 	int	start;
 	int	chosen;
 	int	why;
+	int	chose;
+	int	insert;
+	int	longway;
+	int	long_extra;
 }	t_turk;
 
 /*
@@ -200,10 +209,55 @@ typedef struct s_sel
 }	t_sel;
 
 /*
+** Bubble sort in A only (sa, ra, a few rra): pass k ends at op end[k], with
+** swaps[k] sa in it (a pass is n ra). empty: full turns of A (n ra in a
+** row) without a sa, a sure waste of empty_moves moves.
+*/
+typedef struct s_bubble
+{
+	int	*end;
+	int	*swaps;
+	int	passes;
+	int	total;
+	int	empty;
+	int	empty_moves;
+}	t_bubble;
+
+/*
+** Merge sort: a merge sends the smaller of 2 sorted runs to the bottom of
+** a stack, again and again (ra, or pa + ra; rb, or pb + rb on B). Merge k:
+** moves start[k] to end[k], on stack[k] (0 = A), same[k] numbers from that
+** stack and other[k] from the other one. whole: the last merge holds all
+** the numbers. clear[k]: 0 when the stack turned right before or after
+** (those turns may belong to the merge: its run sizes are not sure).
+** longway: blocks brought back on top with r (the long way) instead of
+** rr. cur: the merge being read {stack or -1, start, last number sent,
+** same, other}.
+*/
+typedef struct s_merge
+{
+	int	*start;
+	int	*end;
+	int	*same;
+	int	*other;
+	int	*stack;
+	int	*clear;
+	int	count;
+	int	cap;
+	int	whole;
+	int	longway;
+	int	long_extra;
+	int	cur[5];
+}	t_merge;
+
+/*
 ** Quicksort: a split is a run of pb/ra (of A) or pa/rb (of B) that touches
 ** each number once, pushes at least 3 of them in mixed order, keeps some,
 ** and pushes only the smaller ones (A: rank < split) or the bigger ones
 ** (B: rank >= split). Ops [start, end). who: the rank each op moved.
+** low_min: the smallest rank of the lower side (pushed for A, kept for
+** B), up_max: the biggest of the other side. piv_lo, piv_hi: the splits
+** the moves allow (the same one when the ranks have no gap).
 */
 typedef struct s_part
 {
@@ -214,6 +268,10 @@ typedef struct s_part
 	int	moved;
 	int	in_a;
 	int	depth;
+	int	low_min;
+	int	up_max;
+	int	piv_lo;
+	int	piv_hi;
 }	t_part;
 
 typedef struct s_quick
@@ -225,6 +283,8 @@ typedef struct s_quick
 	int		in_b;
 	int		two;
 	int		depth;
+	int		msd;
+	int		n;
 }	t_quick;
 
 /*
@@ -287,6 +347,8 @@ typedef struct s_report
 	t_turk		tb;
 	t_sel		sel;
 	t_quick		qk;
+	t_bubble	bb;
+	t_merge		mg;
 }	t_report;
 
 typedef struct s_seg
@@ -401,6 +463,7 @@ void		find_window(t_chunks *c, const int *p, const int *q, int m);
 void		window_bounds(t_chunks *c, const int *ranks, int n,
 				const t_ops *ops);
 int			find_turk(const int *ranks, int n, const t_ops *ops, t_report *r);
+void		insertion_verdict(t_turk *t);
 void		price_a(t_scan *s, int n);
 void		price_b(t_scan *s, int n);
 int			turk_cost(int i, int j, int na, int nb);
@@ -409,6 +472,18 @@ int			turk_alloc(t_turk *t, t_scan *s, int n);
 int			find_turk_back(const int *ranks, int n, const t_ops *ops,
 				t_report *r);
 void		turk_free(t_turk *t);
+void		print_insert(const t_turk *t);
+void		print_bubble(const t_bubble *b);
+int			find_bubble(const int *ranks, int n, const t_ops *ops,
+				t_report *r);
+void		bubble_free(t_bubble *b);
+void		print_merge(const t_merge *m);
+void		print_msd(const t_quick *q);
+int			find_merge(const int *ranks, int n, const t_ops *ops,
+				t_report *r);
+void		merge_close(t_merge *m, const t_ps *ps, const t_ops *ops, int i);
+void		merge_free(t_merge *m);
+int			merge_alloc(t_merge *m, int cap);
 void		print_turk(const t_report *r);
 void		print_select(const t_report *r);
 void		print_quick(const t_report *r);
@@ -416,6 +491,8 @@ int			find_quick(const int *ranks, int n, const t_ops *ops,
 				t_report *r);
 int			quick_scan(t_quick *q, t_ps *ps, const t_ops *ops, int *seen);
 void		quick_free(t_quick *q);
+void		part_bounds(t_part *p, const t_qrun *r);
+void		find_msd(t_quick *q, int n);
 void		quick3_scan(t_q3 *s);
 void		quick3_close(t_q3 *s, int end);
 int			find_select(const int *ranks, int n, const t_ops *ops,

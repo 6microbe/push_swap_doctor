@@ -31,13 +31,14 @@ int	bar_color(t_viz *v, int rank)
 }
 
 /*
-** Dark text on a light bar, light text on a dark one.
+** Dark text on a light bar, light text on a dark one: the color the bar
+** is drawn in, which a strategy may change (stack_color).
 */
-int	text_on_bar(t_viz *v, int rank)
+int	text_on_bar(t_viz *v, int rank, int in_a)
 {
 	int	c;
 
-	c = bar_color(v, rank);
+	c = stack_color(v, rank, in_a);
 	if (((c >> 16) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000
 		> 150)
 		return (BG);

@@ -79,6 +79,8 @@ void	draw_hud(t_viz *v)
 	draw_chunks(v);
 	draw_turk(v);
 	draw_select(v);
+	draw_bubble(v);
+	draw_merge(v);
 	draw_quick(v);
 	xy[0] = 20;
 	xy[1] = v->h - 30;

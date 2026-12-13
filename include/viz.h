@@ -100,6 +100,11 @@ int		quick2_color(t_viz *v, int rank, int k);
 int		draw_quick2(t_viz *v);
 int		back_color(t_viz *v, int rank, int in_a);
 int		draw_back(t_viz *v);
+int		draw_insert(t_viz *v);
+int		bubble_color(t_viz *v, int rank, int in_a);
+void	draw_bubble(t_viz *v);
+int		merge_color(t_viz *v, int rank, int in_a);
+void	draw_merge(t_viz *v);
 int		select_color(t_viz *v, int rank, int in_a);
 void	draw_select(t_viz *v);
 int		viz_window(t_viz *v);
@@ -108,7 +113,7 @@ void	draw_quick(t_viz *v);
 int		new_image(t_viz *v, int w, int h);
 void	draw_turk(t_viz *v);
 int		bar_color(t_viz *v, int rank);
-int		text_on_bar(t_viz *v, int rank);
+int		text_on_bar(t_viz *v, int rank, int in_a);
 int		ops_per_second(int speed);
 
 #endif

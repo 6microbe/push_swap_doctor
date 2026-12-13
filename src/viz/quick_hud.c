@@ -81,33 +81,43 @@ int	quick_color(t_viz *v, int rank, int in_a)
 }
 
 /*
-** "split of A: rank < 40 goes to B   7 / 12 pushed".
+** Pushes the split k made before move index.
+*/
+static int	pushed_yet(const t_viz *v, int k)
+{
+	int	done;
+	int	j;
+
+	done = 0;
+	j = v->r->qk.p[k].start - 1;
+	while (++j < v->index)
+		done += (v->ops->op[j] == PA || v->ops->op[j] == PB);
+	return (done);
+}
+
+/*
+** "split of A: rank < 40 goes to B   7 / 12 pushed" (radix MSD: the
+** same, with its splits on the bits of the ranks).
 */
 void	draw_quick(t_viz *v)
 {
 	const t_quick	*q;
 	char			buf[112];
 	int				k;
-	int				done;
-	int				j;
 
 	q = &v->r->qk;
 	if (q->count == 0 || draw_quick2(v))
 		return ;
 	k = cur_part(q, v->index);
-	snprintf(buf, sizeof(buf), "quicksort: %d splits around a pivot (%d of "
-		"A, %d of B)", q->count, q->in_a, q->in_b);
+	snprintf(buf, sizeof(buf), "%s: %d splits around a pivot (%d of "
+		"A, %d of B)", &"quicksort\0radix MSD"[10 * (q->msd == 1)],
+		q->count, q->in_a, q->in_b);
 	if (k >= 0)
-	{
-		done = 0;
-		j = q->p[k].start - 1;
-		while (++j < v->index)
-			done += (v->ops->op[j] == PA || v->ops->op[j] == PB);
-		snprintf(buf, sizeof(buf), "quicksort, split of %c: rank %s %d goes "
-			"to %c   %d / %d pushed", "BA"[q->p[k].in_a],
+		snprintf(buf, sizeof(buf), "%s, split of %c: rank %s %d goes "
+			"to %c   %d / %d pushed",
+			&"quicksort\0radix MSD"[10 * (q->msd == 1)], "BA"[q->p[k].in_a],
 			&"<\0>="[2 * !q->p[k].in_a], q->p[k].split,
-			"AB"[q->p[k].in_a], done, q->p[k].moved);
-	}
+			"AB"[q->p[k].in_a], pushed_yet(v, k), q->p[k].moved);
 	mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, C_WIN * (k >= 0)
 		+ C_TEXT * (k < 0), buf);
 }
