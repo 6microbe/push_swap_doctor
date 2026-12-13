@@ -14,6 +14,7 @@
 #include <string.h>
 #include "mlx.h"
 #include "viz.h"
+#include "xwin.h"
 
 /*
 ** Every move of a spot turns pink, not only the first one.
@@ -38,10 +39,23 @@ static void	mark_wasted(t_viz *v)
 
 /*
 ** The window manager wipes the window when it is resized, maximized or
-** hidden: draw it again each time.
+** hidden: draw it again each time, at its new size (MIN_W x MIN_H at
+** least, even if the window manager allows less).
 */
 static int	on_expose(t_viz *v)
 {
+	int	w;
+	int	h;
+
+	if (x_win_size(v->mlx, v->win, &w, &h))
+	{
+		if (w < MIN_W)
+			w = MIN_W;
+		if (h < MIN_H)
+			h = MIN_H;
+		if (w != v->w || h != v->h)
+			new_image(v, w, h);
+	}
 	render(v);
 	return (0);
 }
@@ -63,8 +77,6 @@ static void	viz_free(t_viz *v)
 
 static int	viz_init(t_viz *v)
 {
-	int	endian;
-
 	v->wasted = calloc(v->ops->count + 1, 1);
 	if (!v->wasted || !ps_init(&v->ps, v->ranks, v->n))
 		return (0);
@@ -76,14 +88,7 @@ static int	viz_init(t_viz *v)
 	v->mlx = mlx_init();
 	if (!v->mlx)
 		return (0);
-	v->win = mlx_new_window(v->mlx, WIN_W, WIN_H, "push_swap doctor");
-	if (!v->win)
-		return (0);
-	v->img = mlx_new_image(v->mlx, WIN_W, WIN_H);
-	if (!v->img)
-		return (0);
-	v->addr = mlx_get_data_addr(v->img, &v->bpp, &v->line, &endian);
-	return (v->addr != NULL);
+	return (viz_window(v));
 }
 
 /*

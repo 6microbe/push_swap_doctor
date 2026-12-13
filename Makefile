@@ -28,7 +28,8 @@ SRC			= src/main.c src/check/check.c src/check/bench.c \
 			  src/eval/eval_leaks.c src/eval/eval_save.c
 SRC_WIN		= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
 			  src/viz/control.c src/viz/keys.c src/viz/labels.c \
-			  src/viz/chunks_hud.c src/viz/turk_hud.c src/viz/select_hud.c
+			  src/viz/chunks_hud.c src/viz/turk_hud.c src/viz/select_hud.c \
+			  src/viz/size.c src/viz/xwin.c
 SRC_NOWIN	= src/viz_none/viz_none.c
 
 # ---------------------------------------------------------------------------

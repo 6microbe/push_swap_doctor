@@ -58,7 +58,7 @@ void	draw_select(t_viz *v)
 		snprintf(buf, sizeof(buf), "selection: %d / %d pushes took the "
 			"long way round (+%d moves)", v->r->sel.worse, v->r->sel.count,
 			v->r->sel.extra);
-		mlx_string_put(v->mlx, v->win, 160, 55, C_TEXT, buf);
+		mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, C_TEXT, buf);
 		return ;
 	}
 	p = min_pos(&v->ps.a);
@@ -69,5 +69,5 @@ void	draw_select(t_viz *v)
 	else
 		snprintf(buf, sizeof(buf), "selection: smallest of A is rank %d, "
 			"%d x rra away", v->ps.a.v[p], len);
-	mlx_string_put(v->mlx, v->win, 160, 55, C_WIN, buf);
+	mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, C_WIN, buf);
 }

@@ -92,9 +92,9 @@ static void	label_stack(t_viz *v, const t_stack *s, int left, int text)
 	while (++i < s->size)
 	{
 		xy[0] = left + 6;
-		xy[1] = TOP + i * AREA_H / v->n + AREA_H / v->n / 2 + 5;
+		xy[1] = TOP + i * v->area_h / v->n + v->area_h / v->n / 2 + 5;
 		color = C_TEXT;
-		if ((s->v[i] + 1) * HALF_W / v->n > CHAR_W * (2 * v->bits + 4))
+		if ((s->v[i] + 1) * v->half_w / v->n > CHAR_W * (2 * v->bits + 4))
 			color = text_on_bar(v, s->v[i]);
 		if (!text)
 			bit_box(v, xy);
@@ -104,13 +104,14 @@ static void	label_stack(t_viz *v, const t_stack *s, int left, int text)
 }
 
 /*
-** Each bar shows its number when there is room (LABEL_MAX numbers at most).
+** Each bar shows its number when there is room: LABEL_MAX numbers at
+** most, and LABEL_ROOM pixels per bar.
 */
 void	draw_labels(t_viz *v, int text)
 {
-	if (v->n > LABEL_MAX)
+	if (v->n > LABEL_MAX || v->area_h / v->n < LABEL_ROOM)
 		return ;
 	v->bit = radix_bit(v);
 	label_stack(v, &v->ps.a, 13, text);
-	label_stack(v, &v->ps.b, 13 + HALF_W + 14, text);
+	label_stack(v, &v->ps.b, 13 + v->half_w + 14, text);
 }

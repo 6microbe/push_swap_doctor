@@ -17,10 +17,13 @@
 
 # define WIN_W 1280
 # define WIN_H 800
-# define TOP 70
-# define AREA_H 620
-# define HALF_W 620
-# define LINE_Y 720
+# define TOP 88
+# define HUD_X 20
+# define HUD_Y 55
+# define LABEL_Y 78
+# define MIN_W 800
+# define MIN_H 480
+# define LABEL_ROOM 13
 # define BG 0x101014
 # define C_TEXT 0xE6E6E6
 # define C_DIM 0x8A8A96
@@ -63,6 +66,11 @@ typedef struct s_viz
 	int				radix;
 	int				bits;
 	int				bit;
+	int				w;
+	int				h;
+	int				half_w;
+	int				area_h;
+	int				line_y;
 }	t_viz;
 
 void	put_pixel(t_viz *v, int x, int y, int color);
@@ -82,6 +90,8 @@ int		stack_color(t_viz *v, int rank, int in_a);
 int		turk_color(t_viz *v, int rank, int in_a);
 int		select_color(t_viz *v, int rank, int in_a);
 void	draw_select(t_viz *v);
+int		viz_window(t_viz *v);
+int		new_image(t_viz *v, int w, int h);
 void	draw_turk(t_viz *v);
 int		bar_color(t_viz *v, int rank);
 int		text_on_bar(t_viz *v, int rank);

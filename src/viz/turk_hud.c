@@ -110,7 +110,7 @@ void	draw_turk(t_viz *v)
 		snprintf(buf, sizeof(buf), "next pb: rank %d, %d moves = the "
 			"cheapest", t->pick[k], t->cost[k]);
 	if (k >= 0)
-		mlx_string_put(v->mlx, v->win, 20 + HALF_W + 84, 55, C_DIM,
+		mlx_string_put(v->mlx, v->win, 20 + v->half_w + 84, LABEL_Y, C_DIM,
 			"white: where it lands");
-	mlx_string_put(v->mlx, v->win, 160, 55, C_BIT, buf);
+	mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, C_BIT, buf);
 }

@@ -89,7 +89,7 @@ static void	draw_window(t_viz *v)
 		snprintf(buf, sizeof(buf), "sliding window (%d wide) done: back "
 			"to A", v->r->ch.window);
 	}
-	mlx_string_put(v->mlx, v->win, 160, 55, color, buf);
+	mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, color, buf);
 }
 
 /*
@@ -109,7 +109,7 @@ void	draw_chunks(t_viz *v)
 	if (c->window)
 		draw_window(v);
 	if (c->k == 0 && c->window == 0 && chunks_expected())
-		mlx_string_put(v->mlx, v->win, 160, 55, C_DIM,
+		mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, C_DIM,
 			"chunks: not detected (no clear rank ranges in the pushes)");
 	if (c->k == 0)
 		return ;
@@ -122,5 +122,5 @@ void	draw_chunks(t_viz *v)
 		color = C_TEXT;
 		snprintf(buf, sizeof(buf), "%d chunks pushed: back to A", c->k);
 	}
-	mlx_string_put(v->mlx, v->win, 160, 55, color, buf);
+	mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, color, buf);
 }

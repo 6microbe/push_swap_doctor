@@ -14,7 +14,7 @@
 
 void	put_pixel(t_viz *v, int x, int y, int color)
 {
-	if (x < 0 || y < 0 || x >= WIN_W || y >= WIN_H)
+	if (x < 0 || y < 0 || x >= v->w || y >= v->h)
 		return ;
 	*(unsigned int *)(v->addr + y * v->line + x * (v->bpp / 8)) = color;
 }

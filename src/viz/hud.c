@@ -54,12 +54,12 @@ static void	draw_radix(t_viz *v)
 		return ;
 	snprintf(buf, sizeof(buf), "radix pass %d / %d: looks at bit %d",
 		bit + 1, v->bits, bit);
-	xy[0] = 160;
-	xy[1] = 55;
+	xy[0] = HUD_X;
+	xy[1] = HUD_Y;
 	text(v, xy, C_BIT, buf);
-	if (v->n > LABEL_MAX)
+	if (v->n > LABEL_MAX || v->area_h / v->n < LABEL_ROOM)
 		return ;
-	xy[0] = 420;
+	xy[0] = HUD_X + 260;
 	text(v, xy, C_DIM, "bars: rank (0 = smallest), binary");
 }
 
@@ -71,18 +71,18 @@ void	draw_hud(t_viz *v)
 	xy[1] = 30;
 	draw_status(v, xy);
 	xy[0] = 20;
-	xy[1] = 55;
+	xy[1] = LABEL_Y;
 	text(v, xy, C_DIM, "stack A");
-	xy[0] = 20 + HALF_W + 14;
+	xy[0] = 20 + v->half_w + 14;
 	text(v, xy, C_DIM, "stack B");
 	draw_radix(v);
 	draw_chunks(v);
 	draw_turk(v);
 	draw_select(v);
 	xy[0] = 20;
-	xy[1] = 770;
+	xy[1] = v->h - 30;
 	text(v, xy, C_DIM, "space play/pause   left/right step   "
 		"up/down speed   home/end jump   esc quit");
-	xy[0] = WIN_W - 230;
+	xy[0] = v->w - 230;
 	text(v, xy, C_WASTE, "pink marks = wasted moves");
 }
