@@ -95,7 +95,7 @@ int	find_turk(const int *ranks, int n, const t_ops *ops, t_report *r)
 
 	t = &r->tk;
 	memset(t, 0, sizeof(*t));
-	if (r->ch.k || r->ch.window || n < MIN_TURK + 2)
+	if (r->ch.k || r->ch.window || r->qk.count || n < MIN_TURK + 2)
 		return (1);
 	ok = turk_alloc(t, &s, n) && ps_init(&s.ps, ranks, n);
 	if (ok)

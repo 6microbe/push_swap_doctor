@@ -15,7 +15,7 @@ SRC			= src/main.c src/check/check.c src/check/bench.c \
 			  src/analyze/seg.c src/analyze/chunks.c src/analyze/chunks_cut.c \
 			  src/analyze/chunks_ids.c src/analyze/chunks_merge.c \
 			  src/analyze/window.c src/analyze/turk.c src/analyze/turk_cost.c \
-			  src/analyze/select.c \
+			  src/analyze/select.c src/analyze/quick.c src/analyze/quick_scan.c \
 			  src/report/chunks.c src/report/turk.c \
 			  src/report/report.c src/report/color.c src/report/mix.c \
 			  src/report/advice.c src/report/sorted.c \
@@ -29,7 +29,8 @@ SRC			= src/main.c src/check/check.c src/check/bench.c \
 SRC_WIN		= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
 			  src/viz/control.c src/viz/keys.c src/viz/labels.c \
 			  src/viz/chunks_hud.c src/viz/turk_hud.c src/viz/select_hud.c \
-			  src/viz/size.c src/viz/xwin.c
+			  src/viz/size.c src/viz/xwin.c \
+			  src/viz/quick_hud.c
 SRC_NOWIN	= src/viz_none/viz_none.c
 
 # ---------------------------------------------------------------------------

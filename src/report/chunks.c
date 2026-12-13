@@ -77,6 +77,7 @@ void	print_chunks(const t_report *r)
 {
 	print_turk(r);
 	print_select(r);
+	print_quick(r);
 	if (r->ch.window)
 		out("Window      sliding, %d wide: pb when rank <= (numbers in B) + "
 			"%d (rank 0 = smallest)\n", r->ch.window, r->ch.window);

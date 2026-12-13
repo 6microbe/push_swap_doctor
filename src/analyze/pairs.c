@@ -106,4 +106,5 @@ void	report_free(t_report *r)
 	r->spots_cap = 0;
 	chunks_free(&r->ch);
 	turk_free(&r->tk);
+	quick_free(&r->qk);
 }

@@ -7,7 +7,7 @@
 **   stderr    prints debug text on stderr (still a correct program)
 **   stdin     tries to read stdin first (still a correct program)
 ** PS_CHUNKS sorts by chunks instead (see chunk_sort): N, N:half, irr, window.
-** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=turk: cost-based (Turk) sort; turk:top pushes the top of A each
+** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=quick: quicksort. PS_ALGO=turk: cost-based (Turk) sort; turk:top pushes the top of A each
 ** time instead of the cheapest (B still kept in order: a worse Turk).
 **   flags     knows --simple, --medium, --complex, --adaptive and --bench
 **             (new subject). Without it, an option is an Error. */
@@ -229,6 +229,74 @@ static void sort_three(int *a, int na)
 	if (na == 2 && a[0] > a[1]) { int t = a[0]; a[0] = a[1]; a[1] = t; puts("sa"); }
 }
 
+/* PS_ALGO=quick: quicksort. A segment (top s of A) is split around its
+** median: smaller to B (pb), the rest ra; then rra to put them back (unless
+** the segment is all of A). B segments: bigger to A (pa), the rest rb. */
+static int qa[1000], qb[1000], qna, qnb;
+
+static int q_median(int *s, int len)
+{
+	int lo = 1 << 30, hi = -1;
+	for (int i = 0; i < len; i++) { if (s[i] < lo) lo = s[i]; if (s[i] > hi) hi = s[i]; }
+	return (lo + hi + 1) / 2;
+}
+
+static void quick_b(int len);
+
+static void quick_a(int len)
+{
+	int piv, left, pushed = 0, kept = 0;
+
+	if (len == 2 && qa[0] > qa[1]) { int t = qa[0]; qa[0] = qa[1]; qa[1] = t; puts("sa"); }
+	if (len <= 2)
+		return ;
+	piv = q_median(qa, len);
+	left = 0;
+	for (int i = 0; i < len; i++) if (qa[i] < piv) left++;
+	for (int i = 0; i < len && pushed < left; i++)
+	{
+		if (qa[0] < piv) { push(qa, &qna, qb, &qnb, "pb"); pushed++; }
+		else { rot(qa, qna, 0); puts("ra"); kept++; }
+	}
+	if (qna > len - pushed)
+		spin(qa, qna, kept, 1, "rra");
+	quick_a(len - pushed);
+	quick_b(pushed);
+}
+
+static void quick_b(int len)
+{
+	int piv, big, pushed = 0, kept = 0;
+
+	if (len <= 2)
+	{
+		for (int i = 0; i < len; i++) push(qb, &qnb, qa, &qna, "pa");
+		if (len == 2 && qa[0] > qa[1]) { int t = qa[0]; qa[0] = qa[1]; qa[1] = t; puts("sa"); }
+		return ;
+	}
+	piv = q_median(qb, len);
+	big = 0;
+	for (int i = 0; i < len; i++) if (qb[i] >= piv) big++;
+	for (int i = 0; i < len && pushed < big; i++)
+	{
+		if (qb[0] >= piv) { push(qb, &qnb, qa, &qna, "pa"); pushed++; }
+		else { rot(qb, qnb, 0); puts("rb"); kept++; }
+	}
+	if (qnb > len - pushed)
+		spin(qb, qnb, kept, 1, "rrb");
+	quick_a(pushed);
+	quick_b(len - pushed);
+}
+
+static int quick_sort(int n, int *a)
+{
+	memcpy(qa, a, sizeof(int) * n);
+	qna = n;
+	qnb = 0;
+	quick_a(n);
+	return (1);
+}
+
 /* PS_ALGO=sel: selection sort, the shortest way (ra or rra) each time. */
 static int sel_sort(int n, int *a)
 {
@@ -254,6 +322,8 @@ static int turk_sort(int n, int *a)
 
 	if (mode && !strcmp(mode, "sel"))
 		return (sel_sort(n, a));
+	if (mode && !strcmp(mode, "quick"))
+		return (quick_sort(n, a));
 	if (!mode || strncmp(mode, "turk", 4))
 		return (0);
 	while (na > 3 && nb < 2) push(a, &na, b, &nb, "pb");

@@ -76,7 +76,8 @@ int	find_select(const int *ranks, int n, const t_ops *ops, t_report *r)
 	int		ok;
 
 	memset(&r->sel, 0, sizeof(r->sel));
-	if (r->ch.k || r->ch.window || r->tk.count || n < MIN_TURK + 2)
+	if (r->ch.k || r->ch.window || r->tk.count || r->qk.count
+		|| n < MIN_TURK + 2)
 		return (1);
 	if (!ps_init(&ps, ranks, n))
 		return (0);

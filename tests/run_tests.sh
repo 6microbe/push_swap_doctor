@@ -53,8 +53,8 @@ run() {
 
 # chunks NAME WANT PATTERN MODE SIZE SEED [OPTIONS]: chunk detection on the
 # fake push_swap (PS_CHUNKS=MODE). WANT: has (PATTERN in the report),
-# lacks (PATTERN not in it) or none (no chunks, window, Turk or selection),
-# and still sorted. Fixed seeds: never flaky.
+# lacks (PATTERN not in it) or none (no chunks, window, Turk, selection or
+# quicksort), and still sorted. Fixed seeds: never flaky.
 chunks() {
 	name=$1; want=$2; pattern=$3; mode=$4; size=$5; seed=$6; shift 6
 	nums=$(awk -v n="$size" -v s="$seed" 'BEGIN { srand(s); for (i = 1; i <= n; i++) printf "%d ", int(rand() * 1000000) * 1000 + i }')
@@ -62,7 +62,7 @@ chunks() {
 	if [ "$want" = has ] && printf "%s" "$out" | grep -q -- "$pattern"; then
 		ok "$name"
 	elif [ "$want" = none ] && printf "%s" "$out" | grep -q "OK, sorted" \
-		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]\|Window\|Turk        B\|^Selection"; then
+		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]\|Window\|Turk        B\|^Selection\|^Quicksort"; then
 		ok "$name"
 	elif [ "$want" = lacks ] && printf "%s" "$out" | grep -q "OK, sorted" \
 		&& ! printf "%s" "$out" | grep -q -- "$pattern"; then
@@ -208,6 +208,12 @@ PS_ALGO=turk chunks "Turk, 500 numbers"          has "each of the 495 pushes was
 PS_ALGO=turk:top chunks "Turk: not the cheapest"   has "pushes were not the cheapest, +" "" 100 23
 chunks "chunks are not Turk"          lacks "Turk        B"  5      500 2
 chunks "chunks are not selection"     lacks "^Selection"  5      500 2
+PS_ALGO=quick chunks "quicksort, 100 numbers"   has "Quicksort   " "" 100 25
+PS_ALGO=quick chunks "quicksort, 500 numbers"   has "Quicksort   " "" 500 26
+PS_ALGO=quick chunks "quicksort is not chunks"  lacks "Chunks      [0-9]" "" 100 25
+PS_ALGO=quick chunks "--chunks over quicksort"  has "(from --chunks)" "" 100 25 --chunks 4
+chunks "chunks are not quicksort"     lacks "^Quicksort"  5      500 2
+PS_ALGO=turk chunks "Turk is not quicksort" lacks "^Quicksort" "" 100 21
 chunks "a window is not Turk"         lacks "Turk        B"  window 500 10
 out=$(./ps_doctor -n ./tests/push_swap --chunks 0 3 2 1 2>&1); [ $? = 2 ] && ok "--chunks 0 refused" || ko "--chunks 0 refused"
 

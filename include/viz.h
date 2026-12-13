@@ -44,6 +44,7 @@
 # define C_WIN 0x2EC4B6
 # define C_OUT 0x34343F
 # define C_PLACE 0xFFFFFF
+# define C_STAY 0x5A6A9A
 
 typedef struct s_viz
 {
@@ -71,6 +72,8 @@ typedef struct s_viz
 	int				half_w;
 	int				area_h;
 	int				line_y;
+	int				*mark;
+	int				mark_part;
 }	t_viz;
 
 void	put_pixel(t_viz *v, int x, int y, int color);
@@ -91,6 +94,8 @@ int		turk_color(t_viz *v, int rank, int in_a);
 int		select_color(t_viz *v, int rank, int in_a);
 void	draw_select(t_viz *v);
 int		viz_window(t_viz *v);
+int		quick_color(t_viz *v, int rank, int in_a);
+void	draw_quick(t_viz *v);
 int		new_image(t_viz *v, int w, int h);
 void	draw_turk(t_viz *v);
 int		bar_color(t_viz *v, int rank);

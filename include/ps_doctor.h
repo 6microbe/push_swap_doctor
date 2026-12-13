@@ -38,6 +38,7 @@
 # define MAX_ORDER 0.35
 # define MIN_WINDOW 3
 # define MIN_TURK 10
+# define MIN_SPLITS 3
 
 enum e_status
 {
@@ -190,6 +191,47 @@ typedef struct s_sel
 	int	extra;
 }	t_sel;
 
+/*
+** Quicksort: a split is a run of pb/ra (of A) or pa/rb (of B) that touches
+** each number once, pushes at least 3 of them in mixed order, keeps some,
+** and pushes only the smaller ones (A: rank < split) or the bigger ones
+** (B: rank >= split). Ops [start, end). who: the rank each op moved.
+*/
+typedef struct s_part
+{
+	int	start;
+	int	end;
+	int	split;
+	int	moved;
+	int	in_a;
+}	t_part;
+
+typedef struct s_quick
+{
+	t_part	*p;
+	int		*who;
+	int		count;
+	int		in_a;
+	int		in_b;
+}	t_quick;
+
+/*
+** The run of moves being read by find_quick.
+*/
+typedef struct s_qrun
+{
+	int	kind;
+	int	start;
+	int	lo_push;
+	int	hi_push;
+	int	lo_kept;
+	int	hi_kept;
+	int	moved;
+	int	kept;
+	int	last;
+	int	dir;
+}	t_qrun;
+
 typedef struct s_report
 {
 	t_ops		best;
@@ -202,6 +244,7 @@ typedef struct s_report
 	t_chunks	ch;
 	t_turk		tk;
 	t_sel		sel;
+	t_quick		qk;
 }	t_report;
 
 typedef struct s_seg
@@ -318,6 +361,11 @@ int			b_in_order(const t_stack *b);
 void		turk_free(t_turk *t);
 void		print_turk(const t_report *r);
 void		print_select(const t_report *r);
+void		print_quick(const t_report *r);
+int			find_quick(const int *ranks, int n, const t_ops *ops,
+				t_report *r);
+int			quick_scan(t_quick *q, t_ps *ps, const t_ops *ops, int *seen);
+void		quick_free(t_quick *q);
 int			find_select(const int *ranks, int n, const t_ops *ops,
 				t_report *r);
 void		chunks_free(t_chunks *c);

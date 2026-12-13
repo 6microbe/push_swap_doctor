@@ -73,6 +73,7 @@ static void	viz_free(t_viz *v)
 	}
 	ps_free(&v->ps);
 	free(v->wasted);
+	free(v->mark);
 }
 
 static int	viz_init(t_viz *v)
@@ -81,6 +82,13 @@ static int	viz_init(t_viz *v)
 	if (!v->wasted || !ps_init(&v->ps, v->ranks, v->n))
 		return (0);
 	mark_wasted(v);
+	v->mark_part = -1;
+	if (v->r->qk.count)
+		v->mark = malloc(sizeof(int) * v->n);
+	if (v->r->qk.count && !v->mark)
+		return (0);
+	if (v->mark)
+		memset(v->mark, -1, sizeof(int) * v->n);
 	v->radix = looks_like_radix(v->n, v->ops);
 	v->bits = 1;
 	while ((v->n - 1) >> v->bits)

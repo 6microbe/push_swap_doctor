@@ -57,3 +57,14 @@ void	print_select(const t_report *r)
 		"took the long way round" RESET ", +%d moves\n", s->worse, s->count,
 		s->extra);
 }
+
+/*
+** "Quicksort" line: how many splits around a pivot were seen.
+*/
+void	print_quick(const t_report *r)
+{
+	if (r->qk.count == 0)
+		return ;
+	out("Quicksort   %d splits around a pivot (%d of A, %d of B)\n",
+		r->qk.count, r->qk.in_a, r->qk.in_b);
+}
