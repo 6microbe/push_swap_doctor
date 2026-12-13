@@ -35,3 +35,25 @@ void	print_turk(const t_report *r)
 	out("Turk        B kept in order: " YELLOW "%d / %d pushes were not the "
 		"cheapest" RESET ", +%d moves\n", t->worse, t->count, t->extra);
 }
+
+/*
+** "Selection" line: each pb pushed the smallest of A; the shortest way
+** to bring it on top is ra or rra, whichever is fewer.
+*/
+void	print_select(const t_report *r)
+{
+	const t_sel	*s;
+
+	s = &r->sel;
+	if (s->count == 0)
+		return ;
+	if (s->worse == 0)
+	{
+		out("Selection   each pb pushed the smallest of A, the shortest "
+			"way each time\n");
+		return ;
+	}
+	out("Selection   each pb pushed the smallest of A: " YELLOW "%d / %d "
+		"took the long way round" RESET ", +%d moves\n", s->worse, s->count,
+		s->extra);
+}

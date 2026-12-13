@@ -60,8 +60,10 @@ int	stack_color(t_viz *v, int rank, int in_a)
 	const t_chunks	*c;
 
 	c = &v->r->ch;
-	if (v->r->tk.count && in_a && v->index < c->end)
-		return (turk_color(v, rank));
+	if (v->r->tk.count && v->index < c->end)
+		return (turk_color(v, rank, in_a));
+	if (v->r->sel.count && v->index < c->end)
+		return (select_color(v, rank, in_a));
 	if (!c->window || !in_a || v->index >= c->end || c->id[rank] < 0)
 		return (bar_color(v, rank));
 	if (c->id[rank] <= v->ps.b.size + c->window)

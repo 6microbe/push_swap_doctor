@@ -7,7 +7,7 @@
 **   stderr    prints debug text on stderr (still a correct program)
 **   stdin     tries to read stdin first (still a correct program)
 ** PS_CHUNKS sorts by chunks instead (see chunk_sort): N, N:half, irr, window.
-** PS_ALGO=turk: cost-based (Turk) sort; turk:top pushes the top of A each
+** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=turk: cost-based (Turk) sort; turk:top pushes the top of A each
 ** time instead of the cheapest (B still kept in order: a worse Turk).
 **   flags     knows --simple, --medium, --complex, --adaptive and --bench
 **             (new subject). Without it, an option is an Error. */
@@ -229,6 +229,22 @@ static void sort_three(int *a, int na)
 	if (na == 2 && a[0] > a[1]) { int t = a[0]; a[0] = a[1]; a[1] = t; puts("sa"); }
 }
 
+/* PS_ALGO=sel: selection sort, the shortest way (ra or rra) each time. */
+static int sel_sort(int n, int *a)
+{
+	int b[1000], na = n, nb = 0;
+
+	while (na > 0)
+	{
+		int p = 0;
+		for (int i = 1; i < na; i++) if (a[i] < a[p]) p = i;
+		if (p <= na - p) spin(a, na, p, 0, "ra"); else spin(a, na, na - p, 1, "rra");
+		push(a, &na, b, &nb, "pb");
+	}
+	while (nb) push(b, &nb, a, &na, "pa");
+	return (1);
+}
+
 /* Turk: pb 2, then the cheapest (or the top) into its place in B, until 3
 ** are left; sort them; pa each one into its place in A; min on top. */
 static int turk_sort(int n, int *a)
@@ -236,6 +252,8 @@ static int turk_sort(int n, int *a)
 	const char *mode = getenv("PS_ALGO");
 	int b[1000], na = n, nb = 0;
 
+	if (mode && !strcmp(mode, "sel"))
+		return (sel_sort(n, a));
 	if (!mode || strncmp(mode, "turk", 4))
 		return (0);
 	while (na > 3 && nb < 2) push(a, &na, b, &nb, "pb");

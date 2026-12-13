@@ -40,17 +40,44 @@ static int	next_push(const t_turk *t, int index)
 }
 
 /*
-** In A while pushing: the number the next pb pushes in yellow, a cheaper
-** one in turquoise when there was one, the others dim.
+** Its place in B: under the biggest smaller rank, else under the biggest.
 */
-int	turk_color(t_viz *v, int rank)
+static int	place_in_b(const t_stack *b, int pick)
+{
+	int	under;
+	int	top;
+	int	i;
+
+	under = -1;
+	top = -1;
+	i = -1;
+	while (++i < b->size)
+	{
+		if (b->v[i] > top)
+			top = b->v[i];
+		if (b->v[i] < pick && b->v[i] > under)
+			under = b->v[i];
+	}
+	if (under < 0)
+		return (top);
+	return (under);
+}
+
+/*
+** While pushing: in A, the number the next pb pushes in yellow, a cheaper
+** one in turquoise when there was one, the others dim. In B, the number
+** it will sit on in white.
+*/
+int	turk_color(t_viz *v, int rank, int in_a)
 {
 	const t_turk	*t;
 	int				k;
 
 	t = &v->r->tk;
 	k = next_push(t, v->index);
-	if (k < 0)
+	if (k >= 0 && !in_a && rank == place_in_b(&v->ps.b, t->pick[k]))
+		return (C_PLACE);
+	if (k < 0 || !in_a)
 		return (bar_color(v, rank));
 	if (rank == t->pick[k])
 		return (C_BIT);
@@ -82,5 +109,8 @@ void	draw_turk(t_viz *v)
 	else
 		snprintf(buf, sizeof(buf), "next pb: rank %d, %d moves = the "
 			"cheapest", t->pick[k], t->cost[k]);
+	if (k >= 0)
+		mlx_string_put(v->mlx, v->win, 20 + HALF_W + 84, 55, C_DIM,
+			"white: where it lands");
 	mlx_string_put(v->mlx, v->win, 160, 55, C_BIT, buf);
 }

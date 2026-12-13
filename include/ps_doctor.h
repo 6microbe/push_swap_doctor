@@ -179,6 +179,17 @@ typedef struct s_scan
 	int		low;
 }	t_scan;
 
+/*
+** Selection: each pb pushed the smallest number of A. worse: the pushes
+** that took the long way round A, extra: the moves that cost more.
+*/
+typedef struct s_sel
+{
+	int	count;
+	int	worse;
+	int	extra;
+}	t_sel;
+
 typedef struct s_report
 {
 	t_ops		best;
@@ -190,6 +201,7 @@ typedef struct s_report
 	int			piped;
 	t_chunks	ch;
 	t_turk		tk;
+	t_sel		sel;
 }	t_report;
 
 typedef struct s_seg
@@ -305,6 +317,9 @@ void		price_a(t_scan *s, int n);
 int			b_in_order(const t_stack *b);
 void		turk_free(t_turk *t);
 void		print_turk(const t_report *r);
+void		print_select(const t_report *r);
+int			find_select(const int *ranks, int n, const t_ops *ops,
+				t_report *r);
 void		chunks_free(t_chunks *c);
 void		print_chunks(const t_report *r);
 int			chunks_expected(void);

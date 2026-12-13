@@ -40,6 +40,7 @@
 # define C_BIT 0xFFD84A
 # define C_WIN 0x2EC4B6
 # define C_OUT 0x34343F
+# define C_PLACE 0xFFFFFF
 
 typedef struct s_viz
 {
@@ -78,7 +79,9 @@ int		radix_bit(t_viz *v);
 int		chunk_color(int id);
 void	draw_chunks(t_viz *v);
 int		stack_color(t_viz *v, int rank, int in_a);
-int		turk_color(t_viz *v, int rank);
+int		turk_color(t_viz *v, int rank, int in_a);
+int		select_color(t_viz *v, int rank, int in_a);
+void	draw_select(t_viz *v);
 void	draw_turk(t_viz *v);
 int		bar_color(t_viz *v, int rank);
 int		text_on_bar(t_viz *v, int rank);
