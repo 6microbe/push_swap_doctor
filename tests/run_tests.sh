@@ -53,8 +53,8 @@ run() {
 
 # chunks NAME WANT PATTERN MODE SIZE SEED [OPTIONS]: chunk detection on the
 # fake push_swap (PS_CHUNKS=MODE). WANT: has (PATTERN in the report),
-# lacks (PATTERN not in it) or none (no chunks, window, Turk, selection or
-# quicksort), and still sorted. Fixed seeds: never flaky.
+# lacks (PATTERN not in it) or none (no chunks, window, Turk (either way),
+# selection or quicksort), and still sorted. Fixed seeds: never flaky.
 chunks() {
 	name=$1; want=$2; pattern=$3; mode=$4; size=$5; seed=$6; shift 6
 	nums=$(awk -v n="$size" -v s="$seed" 'BEGIN { srand(s); for (i = 1; i <= n; i++) printf "%d ", int(rand() * 1000000) * 1000 + i }')
@@ -62,7 +62,7 @@ chunks() {
 	if [ "$want" = has ] && printf "%s" "$out" | grep -q -- "$pattern"; then
 		ok "$name"
 	elif [ "$want" = none ] && printf "%s" "$out" | grep -q "OK, sorted" \
-		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]\|Window\|Turk        B\|^Selection\|^Quicksort"; then
+		&& ! printf "%s" "$out" | grep -q "Chunks      [0-9]\|Window\|^Turk\|^Selection\|^Quicksort"; then
 		ok "$name"
 	elif [ "$want" = lacks ] && printf "%s" "$out" | grep -q "OK, sorted" \
 		&& ! printf "%s" "$out" | grep -q -- "$pattern"; then
@@ -215,6 +215,14 @@ PS_ALGO=quick chunks "--chunks over quicksort"  has "(from --chunks)" "" 100 25 
 chunks "chunks are not quicksort"     lacks "^Quicksort"  5      500 2
 PS_ALGO=turk chunks "Turk is not quicksort" lacks "^Quicksort" "" 100 21
 chunks "a window is not Turk"         lacks "Turk        B"  window 500 10
+PS_ALGO=turk chunks "Turk one way: return not judged" has "Turk return not detected (top of B each time" "" 100 21
+PS_ALGO=turk:both chunks "Turk return: the cheapest" has "each of the 96 returns was the cheapest" "" 100 27
+PS_ALGO=turk:both chunks "Turk return, 500 numbers"  has "each of the 496 returns was the cheapest" "" 500 28
+PS_ALGO=turk:bad chunks "Turk return: not the cheapest" has "returns were not the cheapest, +" "" 100 29
+chunks "chunks back are not Turk"     lacks "^Turk return"  5      500 2
+PS_ALGO=sel chunks "selection back is not Turk" lacks "^Turk return" "" 100 24
+PS_ALGO=quick chunks "quicksort back is not Turk" lacks "^Turk return" "" 500 26
+chunks "window back is not Turk"      lacks "^Turk return"  window 500 10
 out=$(./ps_doctor -n ./tests/push_swap --chunks 0 3 2 1 2>&1); [ $? = 2 ] && ok "--chunks 0 refused" || ko "--chunks 0 refused"
 
 echo "analyzer fuzz (rewrite must end in the same state and never be longer)"

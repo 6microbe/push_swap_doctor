@@ -38,6 +38,7 @@
 # define MAX_ORDER 0.35
 # define MIN_WINDOW 3
 # define MIN_TURK 10
+# define TB_TOP 1
 # define MIN_SPLITS 3
 
 enum e_status
@@ -152,7 +153,9 @@ typedef struct s_chunks
 ** pushed and cost, what that rank cost (rotations to bring it and its
 ** place in B on top, rr/rrr counted once); best and low: a cheapest rank
 ** then, and its cost. worse: pushes that were not the cheapest, extra:
-** the moves they cost more.
+** the moves they cost more. The same for the way back (pa into A kept in
+** order): start, the first pa (not judged); chosen, the pa that took a
+** number below the top of B; why, TB_TOP when none did (nothing chosen).
 */
 typedef struct s_turk
 {
@@ -165,6 +168,9 @@ typedef struct s_turk
 	int	worse;
 	int	extra;
 	int	mixed;
+	int	start;
+	int	chosen;
+	int	why;
 }	t_turk;
 
 /*
@@ -243,6 +249,7 @@ typedef struct s_report
 	int			piped;
 	t_chunks	ch;
 	t_turk		tk;
+	t_turk		tb;
 	t_sel		sel;
 	t_quick		qk;
 }	t_report;
@@ -357,7 +364,12 @@ void		forced_chunks(t_chunks *c, int n, int k);
 void		find_window(t_chunks *c, const int *p, const int *q, int m);
 int			find_turk(const int *ranks, int n, const t_ops *ops, t_report *r);
 void		price_a(t_scan *s, int n);
-int			b_in_order(const t_stack *b);
+void		price_b(t_scan *s, int n);
+int			turk_cost(int i, int j, int na, int nb);
+int			in_order(const t_stack *s, int up);
+int			turk_alloc(t_turk *t, t_scan *s, int n);
+int			find_turk_back(const int *ranks, int n, const t_ops *ops,
+				t_report *r);
 void		turk_free(t_turk *t);
 void		print_turk(const t_report *r);
 void		print_select(const t_report *r);

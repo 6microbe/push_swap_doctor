@@ -74,6 +74,7 @@ static int	finish(const int *ranks, int n, const t_ops *ops, t_report *r)
 	find_chunks(ranks, n, ops, r);
 	find_quick(ranks, n, ops, r);
 	find_turk(ranks, n, ops, r);
+	find_turk_back(ranks, n, ops, r);
 	find_select(ranks, n, ops, r);
 	return (1);
 }

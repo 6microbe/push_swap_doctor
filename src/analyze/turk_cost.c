@@ -23,7 +23,7 @@ static int	max2(int x, int y)
 ** Moves to bring A[i] and B[j] on top together, the cheapest of 4 ways:
 ** ra and rb (rr shared), rra and rrb (rrr shared), ra and rrb, rra and rb.
 */
-static int	turk_cost(int i, int j, int na, int nb)
+int	turk_cost(int i, int j, int na, int nb)
 {
 	int	c[4];
 	int	low;
@@ -42,18 +42,19 @@ static int	turk_cost(int i, int j, int na, int nb)
 }
 
 /*
-** B goes down from top to bottom, but for one turn (it is rotated).
+** The stack goes up (A) or down (B) from top to bottom, but for one turn
+** (it is rotated).
 */
-int	b_in_order(const t_stack *b)
+int	in_order(const t_stack *s, int up)
 {
 	int	breaks;
 	int	i;
 
 	breaks = 0;
 	i = -1;
-	while (++i < b->size)
-		breaks += b->v[i] < b->v[(i + 1) % b->size];
-	return (b->size < 3 || breaks <= 1);
+	while (++i < s->size)
+		breaks += (s->v[i] < s->v[(i + 1) % s->size]) != up;
+	return (s->size < 3 || breaks <= 1);
 }
 
 /*

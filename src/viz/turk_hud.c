@@ -15,10 +15,10 @@
 #include "viz.h"
 
 /*
-** The next pb to be played (the first one at index or after), or -1 once
-** the push phase is over.
+** The next pb (or pa) to be played, the first one at index or after, or
+** -1 once that phase is over.
 */
-static int	next_push(const t_turk *t, int index)
+int	turk_next(const t_turk *t, int index)
 {
 	int	lo;
 	int	hi;
@@ -74,7 +74,7 @@ int	turk_color(t_viz *v, int rank, int in_a)
 	int				k;
 
 	t = &v->r->tk;
-	k = next_push(t, v->index);
+	k = turk_next(t, v->index);
 	if (k >= 0 && !in_a && rank == place_in_b(&v->ps.b, t->pick[k]))
 		return (C_PLACE);
 	if (k < 0 || !in_a)
@@ -96,9 +96,9 @@ void	draw_turk(t_viz *v)
 	int				k;
 
 	t = &v->r->tk;
-	if (t->count == 0)
+	if (draw_back(v) || t->count == 0)
 		return ;
-	k = next_push(t, v->index);
+	k = turk_next(t, v->index);
 	if (k < 0)
 		snprintf(buf, sizeof(buf), "B in order: %d / %d pushes were not "
 			"the cheapest (+%d moves)", t->worse, t->count, t->extra);

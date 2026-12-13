@@ -59,7 +59,7 @@ static int	scan(t_turk *t, t_scan *s, const t_ops *ops, int n)
 		apply_op(&s->ps, ops->op[i]);
 		if (ops->op[i] != PB || s->ps.b.size < 2)
 			continue ;
-		if (!b_in_order(&s->ps.b))
+		if (!in_order(&s->ps.b, 0))
 			return (0);
 		price_a(s, n);
 	}
@@ -69,7 +69,7 @@ static int	scan(t_turk *t, t_scan *s, const t_ops *ops, int n)
 /*
 ** One block for the five arrays of t, one for the two of s.
 */
-static int	turk_alloc(t_turk *t, t_scan *s, int n)
+int	turk_alloc(t_turk *t, t_scan *s, int n)
 {
 	t->at = malloc(sizeof(int) * 5 * n);
 	s->idx = malloc(sizeof(int) * 2 * n);

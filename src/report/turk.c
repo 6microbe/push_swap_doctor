@@ -16,6 +16,32 @@
 #define RESET "\033[0m"
 
 /*
+** "Turk return" line: A was kept in order while B came back, so each pa
+** can be compared with the cheapest one then. Shown as not detected after
+** a Turk push phase when the way back could not be judged.
+*/
+static void	print_back(const t_report *r)
+{
+	const t_turk	*t;
+
+	t = &r->tb;
+	if (t->count == 0 && r->tk.count == 0)
+		return ;
+	if (t->count == 0 && t->why == TB_TOP)
+		out("Turk return not detected (top of B each time: no choice to "
+			"judge)\n");
+	else if (t->count == 0)
+		out("Turk return not detected\n");
+	else if (t->worse == 0)
+		out("Turk return A kept in order: each of the %d returns was the "
+			"cheapest\n", t->count);
+	else
+		out("Turk return A kept in order: " YELLOW "%d / %d returns were "
+			"not the cheapest" RESET ", +%d moves\n", t->worse, t->count,
+			t->extra);
+}
+
+/*
 ** "Turk" line: B was kept in order, so each push can be compared with the
 ** cheapest one at that time (rotations of A and B, rr/rrr counted once).
 */
@@ -24,16 +50,14 @@ void	print_turk(const t_report *r)
 	const t_turk	*t;
 
 	t = &r->tk;
-	if (t->count == 0)
-		return ;
-	if (t->worse == 0)
-	{
+	if (t->count && t->worse == 0)
 		out("Turk        B kept in order: each of the %d pushes was the "
 			"cheapest\n", t->count);
-		return ;
-	}
-	out("Turk        B kept in order: " YELLOW "%d / %d pushes were not the "
-		"cheapest" RESET ", +%d moves\n", t->worse, t->count, t->extra);
+	else if (t->count)
+		out("Turk        B kept in order: " YELLOW "%d / %d pushes were not "
+			"the cheapest" RESET ", +%d moves\n", t->worse, t->count,
+			t->extra);
+	print_back(r);
 }
 
 /*

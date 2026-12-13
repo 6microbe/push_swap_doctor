@@ -7,7 +7,8 @@
 **   stderr    prints debug text on stderr (still a correct program)
 **   stdin     tries to read stdin first (still a correct program)
 ** PS_CHUNKS sorts by chunks instead (see chunk_sort): N, N:half, irr, window.
-** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=quick: quicksort. PS_ALGO=turk: cost-based (Turk) sort; turk:top pushes the top of A each
+** PS_ALGO=sel: selection sort, the shortest way. PS_ALGO=quick: quicksort. PS_ALGO=turk: cost-based (Turk) sort; turk:both pushes all but 3
+** and brings B back by cost (turk:bad forgets rr/rrr); turk:top pushes the top of A each
 ** time instead of the cheapest (B still kept in order: a worse Turk).
 **   flags     knows --simple, --medium, --complex, --adaptive and --bench
 **             (new subject). Without it, an option is an Error. */
@@ -229,6 +230,73 @@ static void sort_three(int *a, int na)
 	if (na == 2 && a[0] > a[1]) { int t = a[0]; a[0] = a[1]; a[1] = t; puts("sa"); }
 }
 
+/* Index in A (kept in increasing order, rotated) under which x goes:
+** the smallest bigger number, else the smallest. */
+static int a_target(int *a, int na, int x)
+{
+	int best = -1, mn = 0;
+
+	for (int j = 0; j < na; j++)
+	{
+		if (a[j] < a[mn]) mn = j;
+		if (a[j] > x && (best < 0 || a[j] < a[best])) best = j;
+	}
+	return (best < 0 ? mn : best);
+}
+
+/* turk:both: each pa takes the cheapest number of B (rotations of B and A,
+** rr/rrr counted once). turk:bad prices ra + rb apart (no rr/rrr). */
+static void turk_back(int *a, int *na, int *b, int *nb, int bad)
+{
+	while (*nb)
+	{
+		int best = 0, bc = 1 << 30, way, bw = 0;
+		for (int i = 0; i < *nb; i++)
+		{
+			int j = a_target(a, *na, b[i]);
+			int c = turk_cost(i, j, *nb, *na, &way);
+			if (bad && way == 0) c = i + j;
+			if (bad && way == 1) c = *nb - i + *na - j;
+			if (c < bc) { bc = c; best = i; bw = way; }
+		}
+		int i = best, j = a_target(a, *na, b[best]);
+		(void)bw;
+		turk_cost(i, j, *nb, *na, &way);
+		if (way == 0) for (; i > 0 && j > 0; i--, j--) { rot(a, *na, 0); rot(b, *nb, 0); puts("rr"); }
+		if (way == 1) { i = *nb - i; j = *na - j;
+			for (; i > 0 && j > 0; i--, j--) { rot(a, *na, 1); rot(b, *nb, 1); puts("rrr"); }
+			spin(b, *nb, i, 1, "rrb"); spin(a, *na, j, 1, "rra"); }
+		if (way == 0) { spin(b, *nb, i, 0, "rb"); spin(a, *na, j, 0, "ra"); }
+		if (way == 2) { spin(b, *nb, i, 0, "rb"); spin(a, *na, *na - j, 1, "rra"); }
+		if (way == 3) { spin(b, *nb, *nb - i, 1, "rrb"); spin(a, *na, j, 0, "ra"); }
+		push(b, nb, a, na, "pa");
+	}
+}
+
+/* turk:both / turk:bad: all but 3 to B (rb under the median), sort the
+** 3, then B back by cost; min on top. */
+static int turk_back_sort(int n, int *a, int bad)
+{
+	int b[1000], na = n, nb = 0, mid = 0, mn = 0;
+
+	for (int i = 0; i < n; i++)
+	{
+		int below = 0;
+		for (int j = 0; j < n; j++) below += a[j] < a[i];
+		if (below == n / 2) mid = a[i];
+	}
+	while (na > 3)
+	{
+		push(a, &na, b, &nb, "pb");
+		if (b[0] < mid && nb > 1) { rot(b, nb, 0); puts("rb"); }
+	}
+	sort_three(a, na);
+	turk_back(a, &na, b, &nb, bad);
+	for (int i = 0; i < na; i++) if (a[i] < a[mn]) mn = i;
+	if (mn <= na / 2) spin(a, na, mn, 0, "ra"); else spin(a, na, na - mn, 1, "rra");
+	return (1);
+}
+
 /* PS_ALGO=quick: quicksort. A segment (top s of A) is split around its
 ** median: smaller to B (pb), the rest ra; then rra to put them back (unless
 ** the segment is all of A). B segments: bigger to A (pa), the rest rb. */
@@ -326,6 +394,8 @@ static int turk_sort(int n, int *a)
 		return (quick_sort(n, a));
 	if (!mode || strncmp(mode, "turk", 4))
 		return (0);
+	if (!strcmp(mode, "turk:both") || !strcmp(mode, "turk:bad"))
+		return (turk_back_sort(n, a, !strcmp(mode, "turk:bad")));
 	while (na > 3 && nb < 2) push(a, &na, b, &nb, "pb");
 	while (na > 3)
 	{
