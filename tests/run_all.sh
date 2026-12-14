@@ -1,7 +1,8 @@
 #!/bin/bash
 # Full battery of push_swap_doctor, to run before each release.
 #   tests/run_all.sh [path/to/push_swap]     (default: ../push_swap/push_swap)
-# FULL=1 also runs make test under valgrind (slow, about 3 min).
+# FULL=1 also runs make test under valgrind (slow, about 3 min) and
+# measures again the benchmarks of the report (tests/bench_refs.sh).
 # Each test has a timeout (TO seconds, 120 by default): a hang is a KO.
 # Needs: make, cc, python3, timeout. Optional: valgrind, norminette.
 
@@ -298,8 +299,10 @@ else
 	t "batch, 500 numbers x 3" 0 "Worst" "$VG ./ps_doctor --batch tests/push_swap 500 3; [ \$? != 42 ]"
 	if [ "$FULL" = 1 ]; then
 		TO=600 t "make test under valgrind" - " 0 failed" "VALGRIND=1 make test 2>&1 | tail -1"
+		TO=120 t "benchmarks of the report, measured again" 0 "^same$" "tests/bench_refs.sh --check"
 	else
 		sk "make test under valgrind" "set FULL=1"
+		sk "benchmarks of the report, measured again" "set FULL=1"
 	fi
 fi
 rm -f ps_eval_fail.txt

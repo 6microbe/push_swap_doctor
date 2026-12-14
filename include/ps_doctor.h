@@ -513,6 +513,7 @@ const char	*chunks_why(const t_chunks *c, char *buf, int size);
 void		print_no_chunks(const t_chunks *c);
 void		print_back_why(int why);
 void		print_phases(const t_ops *ops, const t_report *r);
+void		print_bench(int n, const t_report *r);
 
 /* check */
 int			check_pipe(int *values, int n, int window);

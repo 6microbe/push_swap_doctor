@@ -308,6 +308,26 @@ turkops "return biggest down: why" 0 "^Turk return not detected: your return tak
 turkops "return biggest down: no mistake" 0 "^            the order is fixed, nothing to judge, this is not a mistake$" 10 '{ print } /^pa/ && ++n == 2 { print "rb"; print "rrb" }'
 turkops "Turk return judged: no reason" 0 "^Turk return A kept in order" 21 '{ print } /^pa/ && ++n == 2 { print "rb"; print "rrb" }'
 
+echo "benchmarks (numbers only, at 100 and 500)"
+B100="Benchmarks  on 100 numbers (30 runs of the test sorts, see README):$"
+chunks "chunks, 100: header"        has "^$B100" 5 100 3
+chunks "chunks, 100: benchmarks"    has "^            5-8 chunks 745-765, sliding window ~580, Turk 555-570$" 5 100 3
+chunks "chunks, 500: benchmarks"    has "^            10-16 chunks 7265-7460, sliding window ~5045, Turk 4550-5100$" 8 500 4
+chunks "window: benchmarks"         has "^            sliding window ~580, Turk 555-570$" window 100 3
+PS_ALGO=turk chunks "Turk: benchmarks"   has "^            sliding window ~580, Turk 555-570$" "" 100 3
+PS_ALGO=turk:both chunks "Turk back, 500: benchmarks" has "^            sliding window ~5045, Turk 4550-5100$" "" 500 5
+PS_ALGO=insert chunks "insertion: benchmarks"   has "^            insertion ~1450, 5-8 chunks 745-765, Turk 555-570$" "" 100 3
+PS_ALGO=sel chunks "selection, 500: benchmarks" has "^            selection ~32025, 10-16 chunks 7265-7460, Turk 4550-5100$" "" 500 3
+PS_ALGO=bubble chunks "bubble: benchmarks"      has "^            bubble ~11045, 5-8 chunks 745-765, Turk 555-570$" "" 100 3
+PS_ALGO=quick chunks "quicksort: benchmarks"    has "^            quicksort ~720, 2 pivots ~735, Turk 555-570$" "" 100 3
+PS_ALGO=quick2 chunks "2 pivots, 500: benchmarks" has "^            quicksort ~5245, 2 pivots ~4890, Turk 4550-5100$" "" 500 3
+PS_ALGO=merge chunks "merge sort: benchmarks"   has "^            merge sort ~1675, quicksort ~720, Turk 555-570$" "" 100 3
+PS_ALGO=msd chunks "radix MSD: benchmarks"      has "^            radix MSD ~755, quicksort ~720, Turk 555-570$" "" 100 3
+PS_ALGO=turk chunks "99 numbers: no benchmarks" lacks "^Benchmarks" "" 99 3
+PS_ALGO=turk chunks "501 numbers: no benchmarks" lacks "^Benchmarks" "" 501 3
+PS_ALGO=radix chunks "radix: no benchmarks (advice)" lacks "^Benchmarks" "" 100 3
+chunks "nothing found: no benchmarks" lacks "^Benchmarks" 1 100 15
+
 echo "where the moves go (phases)"
 phases "chunks: phases add up"     sum PS_CHUNKS=5      100 3
 phases "chunks, 500: phases"       sum PS_CHUNKS=8      500 4
@@ -342,7 +362,7 @@ PS_ALGO=quick2 chunks "2 pivots, 100 numbers"   has "Quicksort   2 pivots: 13 sp
 PS_ALGO=quick2 chunks "2 pivots: the first pivots" has "first split: rank < 33 | < 66 | the rest" "" 100 30
 PS_ALGO=quick2 chunks "2 pivots, 500 numbers"   has "recursion depth 5" "" 500 30
 PS_ALGO=quick2 chunks "2 pivots are not chunks" lacks "Chunks      [0-9]" "" 100 30
-PS_ALGO=quick chunks "1 pivot is not 2 pivots"  lacks "2 pivots" "" 100 25
+PS_ALGO=quick chunks "1 pivot is not 2 pivots"  lacks "^Quicksort   2 pivots" "" 100 25
 chunks "chunks with rb are not 2 pivots" lacks "^Quicksort"  5:half 500 2
 PS_ALGO=radix chunks "radix is radix"          has "looks like radix sort" "" 100 31
 PS_ALGO=radix chunks "radix is not quicksort"  lacks "^Quicksort" "" 500 31

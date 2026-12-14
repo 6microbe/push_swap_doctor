@@ -99,6 +99,7 @@ void	print_report(const int *ranks, int n, const t_ops *ops,
 	print_mix(ops);
 	print_strategy();
 	print_chunks(r);
+	print_bench(n, r);
 	print_phases(ops, r);
 	out("Result      ");
 	if (r->sorted)

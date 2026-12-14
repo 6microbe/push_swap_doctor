@@ -18,7 +18,7 @@ SRC			= src/main.c src/check/check.c src/check/bad_line.c src/check/bench.c \
 			  src/analyze/turk_back.c src/analyze/turk_back_cost.c \
 			  src/analyze/select.c src/analyze/quick.c src/analyze/quick_scan.c \
 			  src/analyze/quick3.c src/analyze/quick3_scan.c src/analyze/msd.c \
-			  src/report/chunks.c src/report/turk.c src/report/strategy.c src/report/why.c src/report/phases.c \
+			  src/report/chunks.c src/report/turk.c src/report/strategy.c src/report/why.c src/report/phases.c src/report/bench.c \
 			  src/report/report.c src/report/color.c src/report/mix.c \
 			  src/report/advice.c src/report/sorted.c \
 			  src/batch/batch.c src/batch/batch_run.c src/batch/buffer.c \
