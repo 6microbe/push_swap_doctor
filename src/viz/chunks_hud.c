@@ -132,8 +132,7 @@ void	draw_chunks(t_viz *v)
 	if (c->window)
 		draw_window(v);
 	if (c->k == 0 && c->window == 0 && chunks_expected())
-		mlx_string_put(v->mlx, v->win, HUD_X, HUD_Y, C_DIM,
-			"chunks: not detected (no clear rank ranges in the pushes)");
+		draw_no_chunks(v);
 	if (c->k == 0)
 		return ;
 	cur = current_chunk(v, &in_b);

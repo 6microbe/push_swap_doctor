@@ -91,6 +91,7 @@ void	draw_labels(t_viz *v, int text);
 int		radix_bit(t_viz *v);
 int		chunk_color(int id);
 void	draw_chunks(t_viz *v);
+void	draw_no_chunks(t_viz *v);
 int		stack_color(t_viz *v, int rank, int in_a);
 int		turk_color(t_viz *v, int rank, int in_a);
 int		turk_next(const t_turk *t, int index);

@@ -29,21 +29,18 @@ static void	print_extra(int extra)
 
 /*
 ** "Turk return" line: A was kept in order while B came back, so each pa
-** can be compared with the cheapest one then. Shown as not detected after
-** a Turk push phase when the way back could not be judged.
+** can be compared with the cheapest one then. After a Turk push phase,
+** when the way back could not be judged, says why (nothing without one).
 */
 static void	print_back(const t_report *r)
 {
 	const t_turk	*t;
 
 	t = &r->tb;
-	if (t->count == 0 && (r->tk.count == 0 || r->tk.insert))
+	if (t->count == 0 && (r->tk.count == 0 || r->tk.insert || !t->why))
 		return ;
-	if (t->count == 0 && t->why == TB_TOP)
-		out("Turk return not detected (top of B each time: no choice to "
-			"judge)\n");
-	else if (t->count == 0)
-		out("Turk return not detected\n");
+	if (t->count == 0)
+		print_back_why(t->why);
 	else if (t->worse == 0)
 		out("Turk return A kept in order: each of the %d returns was the "
 			"cheapest\n", t->count);

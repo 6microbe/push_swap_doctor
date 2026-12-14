@@ -43,8 +43,9 @@ static int	turns_b(int op)
 }
 
 /*
-** Plays the way back, from the first pa: only pa and rotations, and A in
-** order after each pa. After each, every rank of B is priced.
+** Plays the way back, from the first pa: A in order after each pa. Only pa
+** and rotations follow, which never put A back in order: TB_ORDER means KO.
+** After each pa, every rank of B is priced.
 */
 static int	scan_back(t_turk *t, t_scan *s, const t_ops *ops, int n)
 {
@@ -57,8 +58,6 @@ static int	scan_back(t_turk *t, t_scan *s, const t_ops *ops, int n)
 	while (++i < ops->count)
 	{
 		op = ops->op[i];
-		if (op != PA && op < RA)
-			return (0);
 		if (op == PA && i > t->start && s->ps.b.size > 0)
 			note_back(t, s, i, moved);
 		moved = op != PA && (moved || turns_b(op));
@@ -66,28 +65,30 @@ static int	scan_back(t_turk *t, t_scan *s, const t_ops *ops, int n)
 		if (op != PA)
 			continue ;
 		if (!in_order(&s->ps.a, 1))
-			return (0);
+			return (TB_ORDER);
 		if (s->ps.b.size > 0)
 			price_b(s, n);
 	}
-	return (1);
+	return (0);
 }
 
 /*
 ** Kept when some pa took a number from below the top of B, not in rank
-** order. When none did, only why is kept: nothing was chosen.
+** order. Otherwise only why is kept (-1, then 0: no memory, or too few pa
+** to judge, which a Turk push phase never leaves: no reason is shown).
 */
-static void	verdict(t_turk *t, int ok)
+static void	verdict(t_turk *t, int why)
 {
-	int	why;
-
-	if (ok && t->chosen > 0 && t->mixed)
-		return ;
-	why = 0;
-	if (ok && t->chosen == 0)
+	if (why == 0 && t->count < MIN_TURK)
+		why = -1;
+	else if (why == 0 && t->chosen == 0)
 		why = TB_TOP;
+	else if (why == 0 && !t->mixed)
+		why = TB_RANK;
+	if (why == 0)
+		return ;
 	turk_free(t);
-	t->why = why;
+	t->why = why * (why > 0);
 }
 
 /*
@@ -98,21 +99,23 @@ int	find_turk_back(const int *ranks, int n, const t_ops *ops, t_report *r)
 {
 	t_turk	*t;
 	t_scan	s;
-	int		ok;
+	int		why;
 
 	t = &r->tb;
 	memset(t, 0, sizeof(*t));
 	if (n < MIN_TURK + 2 || r->qk.count)
 		return (1);
-	ok = turk_alloc(t, &s, n) && ps_init(&s.ps, ranks, n);
-	if (ok)
+	why = -1;
+	if (turk_alloc(t, &s, n) && ps_init(&s.ps, ranks, n))
 	{
 		while (t->start < ops->count && ops->op[t->start] != PA)
 			apply_op(&s.ps, ops->op[t->start++]);
-		ok = scan_back(t, &s, ops, n) && t->count >= MIN_TURK;
+		why = back_other_move(ops, t->start);
+		if (why == 0)
+			why = scan_back(t, &s, ops, n);
 		ps_free(&s.ps);
 	}
 	free(s.idx);
-	verdict(t, ok);
+	verdict(t, why);
 	return (1);
 }

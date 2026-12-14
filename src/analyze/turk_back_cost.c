@@ -68,3 +68,14 @@ void	price_b(t_scan *s, int n)
 		}
 	}
 }
+
+/*
+** TB_MOVE when the way back, from the first pa, has another move than pa
+** or a rotation (sa, pb...). Checked first: a pa then sa can put A back.
+*/
+int	back_other_move(const t_ops *ops, int i)
+{
+	while (i < ops->count && (ops->op[i] == PA || ops->op[i] >= RA))
+		i++;
+	return ((i < ops->count) * TB_MOVE);
+}

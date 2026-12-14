@@ -109,7 +109,6 @@ int	find_chunks(const int *ranks, int n, const t_ops *ops, t_report *r)
 {
 	t_chunks	*c;
 	int			*p;
-	int			m;
 
 	c = &r->ch;
 	memset(c, 0, sizeof(*c));
@@ -117,19 +116,20 @@ int	find_chunks(const int *ranks, int n, const t_ops *ops, t_report *r)
 	c->id = malloc(sizeof(int) * n);
 	c->size = calloc(2 * (MAX_CHUNKS + 1), sizeof(int));
 	p = malloc(sizeof(int) * 2 * n + 1);
-	m = -1;
+	c->pushed = -1;
 	if (c->id && c->size && p)
-		m = pushed_ranks(ranks, n, ops, p);
-	if (m >= 0)
+		c->pushed = pushed_ranks(ranks, n, ops, p);
+	if (c->pushed >= 0)
 		memset(c->id, -1, sizeof(int) * n);
-	if (m >= 0 && options()->chunks)
+	if (c->pushed >= 0 && options()->chunks)
 		forced_chunks(c, n, options()->chunks);
-	else if (m >= n - 5 && m >= MIN_PUSHED)
-		detect(c, p, m, n);
+	else if (c->pushed >= n - 5 && c->pushed >= MIN_PUSHED)
+		detect(c, p, c->pushed, n);
 	if (c->window)
 		window_bounds(c, ranks, n, ops);
 	free(p);
 	if (c->k == 0 && c->window == 0)
 		chunks_free(c);
-	return (m >= 0);
+	c->n = n;
+	return (c->pushed >= 0);
 }

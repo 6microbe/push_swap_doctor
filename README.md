@@ -5,7 +5,7 @@
 <p>
   <img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK">
   <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo">
-  <img src="https://img.shields.io/badge/tests-174%2F174-brightgreen" alt="174 tests">
+  <img src="https://img.shields.io/badge/tests-206%2F206-brightgreen" alt="206 tests">
 </p>
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il montre où tu gaspilles des coups, combien il faut en couper pour 5/5, repère les crashs et les fuites, et rejoue ton tri dans une fenêtre.
@@ -61,6 +61,9 @@ Where you waste moves:
 - **Radix MSD** (O(n log n)) : un quicksort dont les coupes tombent sur les bits des rangs (64, puis 32 et 96…).
 - **Heap sort** et **arbre binaire indexé** : impossibles à reconnaître, ils ne laissent aucune trace dans les coups (un heap sort joue ceux d'une sélection).
 
+**Où partent tes coups** (chunks, fenêtre glissante, Turk, insertion, sélection) : la ligne `Phases` compte les coups pour pousser vers B, revenir vers A et tourner A à la fin, par type, par exemple `return to A  433  60% = 100 pa + 333 rotations of B`.
+**« not detected »** dit toujours pourquoi, et si c'est une erreur de ta part (`nothing to judge, this is not a mistake`).
+
 ## Un problème ?
 
 | Tu vois | Fais |
@@ -76,6 +79,6 @@ Sinon, ouvre une [issue](https://github.com/6microbe/push_swap_doctor/issues).
 
 ## Pour les curieux
 
-`make test` (174 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
+`make test` (206 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)).
 
 <p align="center">⭐ Si push_swap doctor t'a fait gagner des points, une étoile fait plaisir.</p>

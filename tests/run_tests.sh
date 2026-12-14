@@ -73,6 +73,40 @@ chunks() {
 	fi
 }
 
+# turkops NAME CODE PATTERN SEED AWK: the fake Turk on 100 numbers (seed),
+# its moves changed by the awk program, then piped to ps_doctor.
+turkops() {
+	name=$1; code=$2; pattern=$3; seed=$4; prog=$5
+	nums=$(awk -v n=100 -v s="$seed" 'BEGIN { srand(s); for (i = 1; i <= n; i++) printf "%d ", int(rand() * 1000000) * 1000 + i }')
+	out=$(PS_ALGO=turk ./tests/push_swap $nums | awk "$prog" | $VG ./ps_doctor -n $nums 2>&1)
+	got=$?
+	if [ "$got" = "$code" ] && printf "%s" "$out" | grep -q -- "$pattern"; then
+		ok "$name"
+	else
+		ko "$name (exit $got, wanted $code)"
+	fi
+}
+
+# phases NAME WANT ENV SIZE SEED: "Phases" lines of the fake push_swap
+# (ENV like PS_ALGO=turk). WANT: sum (shown, phases add up to the
+# operations, no line over 80 columns) or none (no Phases line).
+phases() {
+	name=$1; want=$2; envs=$3; size=$4; seed=$5
+	nums=$(awk -v n="$size" -v s="$seed" 'BEGIN { srand(s); for (i = 1; i <= n; i++) printf "%d ", int(rand() * 1000000) * 1000 + i }')
+	out=$(env $envs $VG ./ps_doctor -n ./tests/push_swap $nums 2>&1)
+	sum=$(printf "%s\n" "$out" | awk '/^Operations/ { o = $2 } /^Phases/ { p = 1 }
+		/^Result/ { p = 0 } p && $0 ~ /%/ { sub(/%.*/, ""); s += $(NF - 1); n++ }
+		p && length($0) > 80 { w = 1 } END { print (n >= 2 && s == o && !w) }')
+	if [ "$want" = sum ] && [ "$sum" = 1 ]; then
+		ok "$name"
+	elif [ "$want" = none ] && printf "%s" "$out" | grep -q "^Result" \
+		&& ! printf "%s" "$out" | grep -q "^Phases"; then
+		ok "$name"
+	else
+		ko "$name"
+	fi
+}
+
 # evalcheck NAME CODE PATTERN BUG [OPTIONS]: --eval on the fake push_swap
 evalcheck() {
 	name=$1; code=$2; pattern=$3; bug=$4; shift 4
@@ -218,7 +252,13 @@ PS_ALGO=sel chunks "selection, shortest way"  has "the shortest way each time" "
 PS_ALGO=turk chunks "Turk is not selection" lacks "^Selection" "" 100 21
 chunks "too few numbers: no guess"    none ""  5      40  12
 chunks "--chunks 4 forced"            has  "Chunks      4 of about 25 numbers (from --chunks)" "" 100 13 --chunks 4
-PS_BUG=flags chunks "medium but none: said"  has "Chunks      not detected" 1 100 14 --medium
+PS_BUG=flags chunks "medium but none: said"  has "Chunks      not detected: the pushes to B show no clear rank ranges,$" 1 100 14 --medium
+PS_BUG=flags chunks "medium, no ranges: mistake?" has "^            a mistake only if you meant a chunk sort$" 1 100 14 --medium
+PS_BUG=flags PS_ALGO=radix chunks "medium, half pushed: why" has "not detected: only 50 / 100 numbers went to B before the first pa,$" "" 100 14 --medium
+PS_BUG=flags PS_ALGO=radix chunks "medium, half pushed: mistake?" has "^            chunks push almost all first: a mistake only if you meant chunks$" "" 100 14 --medium
+PS_BUG=flags chunks "medium, 40 numbers: why"    has "not detected: only 40 numbers pushed, chunks are looked for from 60,$" 1 40 14 --medium
+PS_BUG=flags chunks "medium, 40 numbers: no mistake" has "^            this is not a mistake$" 1 40 14 --medium
+chunks "not asked: no not-detected line" lacks "not detected" 1 100 14
 PS_ALGO=turk chunks "Turk: each push the cheapest" has "each of the 95 pushes was the cheapest" "" 100 21
 PS_ALGO=turk chunks "Turk, 500 numbers"          has "each of the 495 pushes was the cheapest" "" 500 22
 PS_ALGO=turk:add chunks "Turk: not the cheapest"   has "Turk        B kept in order: .*pushes were not the cheapest" "" 100 23
@@ -258,7 +298,38 @@ PS_ALGO=quick chunks "--chunks over quicksort"  has "(from --chunks)" "" 100 25 
 chunks "chunks are not quicksort"     lacks "^Quicksort"  5      500 2
 PS_ALGO=turk chunks "Turk is not quicksort" lacks "^Quicksort" "" 100 21
 chunks "a window is not Turk"         lacks "Turk        B"  window 500 10
-PS_ALGO=turk chunks "Turk one way: return not judged" has "Turk return not detected (top of B each time" "" 100 21
+PS_ALGO=turk chunks "Turk one way: return not judged" has "^Turk return not detected: your return always takes the top of B:$" "" 100 21
+PS_ALGO=turk chunks "return top of B: no mistake" has "^            nothing to judge, this is not a mistake$" "" 100 21
+turkops "return with sa: why"      0 "^Turk return not detected: your return also uses sa, sb, ss or pb,$" 21 '{ print } /^pa/ && ++n == 2 { print "sa"; print "sa" }'
+turkops "return with sa: no mistake" 0 "^            only pa and rotations can be priced: this is not a mistake$" 21 '{ print } /^pa/ && ++n == 2 { print "sa"; print "sa" }'
+turkops "return out of order: why" 1 "^Turk return not detected: .*a pa put a number out of order in A" 21 '/^pa/ { n++ } n == 1 && !/^pa/ && !d { d = 1; next } { print }'
+turkops "return out of order: the KO" 1 "^            pa and rotations cannot fix it: this is the mistake behind the KO$" 21 '/^pa/ { n++ } n == 1 && !/^pa/ && !d { d = 1; next } { print }'
+turkops "return biggest down: why" 0 "^Turk return not detected: your return takes B from the biggest down:$" 10 '{ print } /^pa/ && ++n == 2 { print "rb"; print "rrb" }'
+turkops "return biggest down: no mistake" 0 "^            the order is fixed, nothing to judge, this is not a mistake$" 10 '{ print } /^pa/ && ++n == 2 { print "rb"; print "rrb" }'
+turkops "Turk return judged: no reason" 0 "^Turk return A kept in order" 21 '{ print } /^pa/ && ++n == 2 { print "rb"; print "rrb" }'
+
+echo "where the moves go (phases)"
+phases "chunks: phases add up"     sum PS_CHUNKS=5      100 3
+phases "chunks, 500: phases"       sum PS_CHUNKS=8      500 4
+phases "window: phases"            sum PS_CHUNKS=window 100 3
+phases "Turk: phases"              sum PS_ALGO=turk     100 3
+phases "Turk both ways: phases"    sum PS_ALGO=turk:both 500 5
+phases "insertion: phases"         sum PS_ALGO=insert   100 3
+phases "selection: phases"         sum PS_ALGO=sel      100 3
+phases "quicksort: no phases"      none PS_ALGO=quick   100 3
+phases "radix: no phases"          none PS_ALGO=radix   100 3
+phases "merge sort: no phases"     none PS_ALGO=merge   100 3
+phases "bubble: no phases"         none PS_ALGO=bubble  100 3
+phases "radix MSD: no phases"      none PS_ALGO=msd     100 3
+phases "5 numbers: no phases"      none PS_ALGO=turk    5   3
+PS_CHUNKS=5 chunks "chunks: return is B turns" has "^            return to A         433  60% = 100 pa + 333 rotations of B$" 5 100 3
+PS_ALGO=turk chunks "Turk: final turn of A"  has "^            final turn of A       3   1% = 3 rotations of A$" "" 100 3
+turkops "moves after the last pa"  0 "^            after the last pa     9   2% = 7 rotations of A + 2 swaps$" 21 '{ print } END { print "sa"; print "sa" }'
+PS_ALGO=turk chunks "one move: singular"   has "+ 1 swap$" "" 100 1
+nums=$(awk -v n=100 -v s=21 'BEGIN { srand(s); for (i = 1; i <= n; i++) printf "%d ", int(rand() * 1000000) * 1000 + i }')
+out=$(PS_ALGO=turk ./tests/push_swap $nums | awk '/^pa/ { n++ } n == 1 && !/^pa/ && !d { d = 1; next } { print }' | $VG ./ps_doctor -n $nums 2>&1)
+printf "%s" "$out" | grep -q "^Result      .*KO" && ! printf "%s" "$out" | grep -q "^Phases" \
+	&& ok "KO: no phases" || ko "KO: no phases"
 PS_ALGO=turk:both chunks "Turk return: the cheapest" has "each of the 96 returns was the cheapest" "" 100 27
 PS_ALGO=turk:both chunks "Turk return, 500 numbers"  has "each of the 496 returns was the cheapest" "" 500 28
 PS_ALGO=turk:bad chunks "Turk return: not the cheapest" has "Turk return A kept in order: .*returns were not the cheapest" "" 100 29

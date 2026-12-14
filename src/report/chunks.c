@@ -104,8 +104,7 @@ void	print_chunks(const t_report *r)
 	print_quick(r);
 	print_window(&r->ch);
 	if (r->ch.k == 0 && r->ch.window == 0 && chunks_expected())
-		out("Chunks      " DIM "not detected: no clear rank ranges in the "
-			"pushes to B" RESET "\n");
+		print_no_chunks(&r->ch);
 	if (r->ch.k == 0)
 		return ;
 	out("Chunks      %d", r->ch.k);

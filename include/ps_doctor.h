@@ -39,6 +39,9 @@
 # define MIN_WINDOW 3
 # define MIN_TURK 10
 # define TB_TOP 1
+# define TB_MOVE 2
+# define TB_ORDER 3
+# define TB_RANK 4
 # define MIN_SPLITS 3
 # define MIN_ZONES 6
 
@@ -136,7 +139,8 @@ typedef struct s_spot
 ** Chunks (k > 0): id is the chunk of each rank, size the size of each.
 ** Sliding window (window > 0): each pb took a number whose order among the
 ** pushed ones was at most (pushed so far) + window; id is that order.
-** id is -1 for a number not pushed before the first pa.
+** id is -1 for a number not pushed before the first pa. pushed: how many
+** pb before the first pa (-1 without memory), out of n numbers.
 */
 typedef struct s_chunks
 {
@@ -147,6 +151,8 @@ typedef struct s_chunks
 	int	forced;
 	int	window;
 	int	window_max;
+	int	pushed;
+	int	n;
 }	t_chunks;
 
 /*
@@ -157,7 +163,9 @@ typedef struct s_chunks
 ** then, and its cost. worse: pushes that were not the cheapest, extra:
 ** the moves they cost more. The same for the way back (pa into A kept in
 ** order): start, the first pa (not judged); chosen, the pa that took a
-** number below the top of B; why, TB_TOP when none did (nothing chosen).
+** number below the top of B; why it was not judged: TB_TOP when none did,
+** TB_MOVE (a move other than pa or a rotation), TB_ORDER (A out of order
+** after a pa), TB_RANK (B came back in rank order, from the biggest).
 ** spent: the moves played before each push. chose: pushes of another
 ** number than the top of A left by the last pb; none makes an insertion
 ** sort (insert), with longway pushes that took long_extra moves more than
@@ -466,6 +474,7 @@ int			find_turk(const int *ranks, int n, const t_ops *ops, t_report *r);
 void		insertion_verdict(t_turk *t);
 void		price_a(t_scan *s, int n);
 void		price_b(t_scan *s, int n);
+int			back_other_move(const t_ops *ops, int i);
 int			turk_cost(int i, int j, int na, int nb);
 int			in_order(const t_stack *s, int up);
 int			turk_alloc(t_turk *t, t_scan *s, int n);
@@ -500,6 +509,10 @@ int			find_select(const int *ranks, int n, const t_ops *ops,
 void		chunks_free(t_chunks *c);
 void		print_chunks(const t_report *r);
 int			chunks_expected(void);
+const char	*chunks_why(const t_chunks *c, char *buf, int size);
+void		print_no_chunks(const t_chunks *c);
+void		print_back_why(int why);
+void		print_phases(const t_ops *ops, const t_report *r);
 
 /* check */
 int			check_pipe(int *values, int n, int window);
