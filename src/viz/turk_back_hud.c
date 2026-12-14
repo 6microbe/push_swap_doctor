@@ -75,17 +75,7 @@ int	draw_back(t_viz *v)
 	if (t->count == 0 || v->index <= t->start)
 		return (0);
 	k = turk_next(t, v->index);
-	if (k < 0)
-		snprintf(buf, sizeof(buf), "A in order: %d / %d returns were not "
-			"the cheapest, +%d moves at the time of each choice", t->worse,
-			t->count, t->extra);
-	else if (t->cost[k] > t->low[k])
-		snprintf(buf, sizeof(buf), "next pa: rank %d, %d moves   cheaper: "
-			"rank %d, %d moves", t->pick[k], t->cost[k], t->best[k],
-			t->low[k]);
-	else
-		snprintf(buf, sizeof(buf), "next pa: rank %d, %d moves = the "
-			"cheapest", t->pick[k], t->cost[k]);
+	turk_text(buf, t, k, 1);
 	if (k >= 0)
 		mlx_string_put(v->mlx, v->win, 20 + 84, LABEL_Y, C_DIM,
 			"white: where it lands");

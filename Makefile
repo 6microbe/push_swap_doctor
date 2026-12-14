@@ -30,7 +30,7 @@ SRC			= src/main.c src/check/check.c src/check/bad_line.c src/check/bench.c \
 			  src/eval/eval_leaks.c src/eval/eval_save.c
 SRC_WIN		= src/viz/viz.c src/viz/draw.c src/viz/pixels.c src/viz/hud.c \
 			  src/viz/control.c src/viz/keys.c src/viz/labels.c \
-			  src/viz/chunks_hud.c src/viz/turk_hud.c src/viz/insert_hud.c src/viz/bubble_hud.c src/viz/merge_hud.c src/viz/turk_back_hud.c src/viz/why_hud.c \
+			  src/viz/chunks_hud.c src/viz/turk_hud.c src/viz/insert_hud.c src/viz/bubble_hud.c src/viz/merge_hud.c src/viz/turk_back_hud.c src/viz/why_hud.c src/viz/turk_text.c \
 			  src/viz/select_hud.c \
 			  src/viz/size.c src/viz/xwin.c \
 			  src/viz/quick_hud.c src/viz/quick2_hud.c

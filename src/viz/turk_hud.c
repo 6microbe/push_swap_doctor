@@ -87,7 +87,7 @@ int	turk_color(t_viz *v, int rank, int in_a)
 }
 
 /*
-** "next pb: rank 42, 5 moves   cheapest: rank 17, 2 moves".
+** "next pb: rank 42, 5 moves   cheaper: rank 17, 2 moves" (see turk_text).
 */
 void	draw_turk(t_viz *v)
 {
@@ -99,17 +99,7 @@ void	draw_turk(t_viz *v)
 	if (draw_back(v) || t->count == 0 || draw_insert(v))
 		return ;
 	k = turk_next(t, v->index);
-	if (k < 0)
-		snprintf(buf, sizeof(buf), "B in order: %d / %d pushes were not "
-			"the cheapest, +%d moves at the time of each choice", t->worse,
-			t->count, t->extra);
-	else if (t->cost[k] > t->low[k])
-		snprintf(buf, sizeof(buf), "next pb: rank %d, %d moves   cheaper: "
-			"rank %d, %d moves", t->pick[k], t->cost[k], t->best[k],
-			t->low[k]);
-	else
-		snprintf(buf, sizeof(buf), "next pb: rank %d, %d moves = the "
-			"cheapest", t->pick[k], t->cost[k]);
+	turk_text(buf, t, k, 0);
 	if (k >= 0)
 		mlx_string_put(v->mlx, v->win, 20 + v->half_w + 84, LABEL_Y, C_DIM,
 			"white: where it lands");

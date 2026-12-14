@@ -95,6 +95,7 @@ void	draw_no_chunks(t_viz *v);
 int		stack_color(t_viz *v, int rank, int in_a);
 int		turk_color(t_viz *v, int rank, int in_a);
 int		turk_next(const t_turk *t, int index);
+void	turk_text(char *buf, const t_turk *t, int k, int back);
 int		cur_part(const t_quick *q, int index);
 void	mark_part(t_viz *v, int k);
 int		quick2_color(t_viz *v, int rank, int k);

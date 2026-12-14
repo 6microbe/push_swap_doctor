@@ -10,7 +10,7 @@
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il montre où tu gaspilles des coups, combien il faut en couper pour 5/5, repère les crashs et les fuites, et rejoue ton tri dans une fenêtre.
 
-<p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/demo.gif" width="720" alt="Sept stratégies sur la même liste de 100 nombres, rejouées par push_swap doctor : chunks, fenêtre glissante, Turk (aller et retour), quicksort à 1 et 2 pivots, radix binaire et sélection. Les marques roses en bas sont les coups gaspillés."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/demo_short.gif" width="720" alt="15 secondes de push_swap doctor sur la même liste de 100 nombres : chunks (la tranche en cours), Turk (chaque pb est-il le moins cher ?) et radix, avec un coup gaspillé : pb puis pa aussitôt."></p>
 
 ## Démarrer
 
@@ -65,6 +65,10 @@ Where you waste moves:
 **« not detected »** dit toujours pourquoi, et si c'est une erreur de ta part (`nothing to judge, this is not a mistake`).
 **Repères** (à 100 et 500 nombres) : après la stratégie, la ligne `Benchmarks` donne des chiffres, sans code : ce que fait une version simple de ta stratégie, et de mieux. Par exemple `5-8 chunks 745-765, sliding window ~580, Turk 555-570`.
 D'où ils viennent : les faux push_swap de `tests/fake_push_swap.c`, 30 runs chacun sur les mêmes entrées, moyenne arrondie à 5. Pour les chunks : les nombres de chunks (de 3 à 20) à moins de 3 % du meilleur. Pour le Turk : de « B gardé trié à l'aller » à « retour au moins cher ». `tests/bench_refs.sh` les remesure, et `FULL=1 tests/run_all.sh` vérifie qu'ils n'ont pas bougé. Sur 16 vrais push_swap, ils sont du même ordre : les Turk font 566 à 601 coups à 100 nombres, les fenêtres glissantes 579 à 589.
+
+Les 7 stratégies sur la même liste, en une minute :
+
+<p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/demo.gif" width="720" alt="Sept stratégies sur la même liste de 100 nombres, rejouées par push_swap doctor : chunks, fenêtre glissante, Turk (aller et retour), quicksort à 1 et 2 pivots, radix binaire et sélection. Les marques roses en bas sont les coups gaspillés."></p>
 
 ## Un problème ?
 
