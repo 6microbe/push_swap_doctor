@@ -10,7 +10,7 @@ SRC			= src/main.c src/check/check.c src/check/bad_line.c src/check/bench.c \
 			  src/core/ranks.c src/core/program.c src/core/options.c \
 			  src/parse/numbers.c src/parse/ops.c src/parse/read.c \
 			  src/parse/explain.c \
-			  src/analyze/analyze.c src/analyze/grade.c src/analyze/pairs.c \
+			  src/analyze/analyze.c src/analyze/grade.c src/analyze/scale.c src/analyze/pairs.c \
 			  src/analyze/pass.c src/analyze/pass_mem.c src/analyze/reduce.c \
 			  src/analyze/seg.c src/analyze/chunks.c src/analyze/chunks_cut.c \
 			  src/analyze/chunks_ids.c src/analyze/chunks_merge.c \

@@ -53,7 +53,7 @@ static int	take_chunks(t_opts *o, char **argv, int in, int argc)
 }
 
 /*
-** Takes the push_swap options (and --chunks N) out of argv.
+** Takes the push_swap options (and --chunks N, --old-scale) out of argv.
 ** Returns the new argc.
 */
 int	take_flags(int argc, char **argv)
@@ -69,6 +69,8 @@ int	take_flags(int argc, char **argv)
 	{
 		if (take_chunks(o, argv, in, argc))
 			in++;
+		else if (!strcmp(argv[in], "--old-scale"))
+			o->old_scale = 1;
 		else if (is_ps_flag(argv[in]) && o->count < MAX_FLAGS)
 		{
 			o->flags[o->count++] = argv[in];

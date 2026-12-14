@@ -27,7 +27,9 @@ static int	usage(int code)
 		"  ./ps_doctor --eval ../push_swap/push_swap\n"
 		"      error handling and leaks, like the evaluation\n"
 		"Give your project folder instead of push_swap if you like.\n"
-		"--simple --medium --complex --adaptive --bench go to push_swap.\n");
+		"--simple --medium --complex --adaptive --bench go to push_swap.\n"
+		"Grades follow the new subject (excellent, good, pass). A push_swap\n"
+		"that refuses --bench gets the old 5/5 scale, or ask: --old-scale.\n");
 	return (code);
 }
 

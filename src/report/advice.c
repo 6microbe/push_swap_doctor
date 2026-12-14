@@ -33,16 +33,24 @@ static int	limit(int n)
 
 void	print_target(int n, int count)
 {
+	const char	*name;
+	int			target;
+
 	if (limit(n) == 0 || count <= limit(n))
 		return ;
 	if (n == 3)
 		out("Target      " PINK "3" RESET " operations at most "
 			"(2 are always enough)\n");
-	else if (n == 5)
+	if (n == 5)
 		out("Target      " PINK "12" RESET " operations at most\n");
-	else
-		out("Target      under " PINK "%d" RESET " operations for 5/5 "
-			"(%d to cut)\n", limit(n) + 1, count - limit(n));
+	if (n == 3 || n == 5)
+		return ;
+	target = next_target(n, count, &name);
+	out("Target      under " PINK "%d" RESET " operations for %s "
+		"(%d to cut)", target, name, count - target + 1);
+	if (target != limit(n) + 1)
+		out(", %d for %s", limit(n) + 1, top_grade());
+	out("\n");
 }
 
 /*
@@ -73,18 +81,23 @@ int	looks_like_radix(int n, const t_ops *ops)
 */
 static void	print_radix(int kind)
 {
-	if (kind == 1)
+	if (kind == 1 && options()->old_scale)
 		out("Advice      only pb, pa and ra: this looks like radix sort. "
 			"Radix\n            makes about the same count on every input "
 			"(1084 for 100,\n            6784 for 500), so 3/5 and 4/5 "
 			"at best.\n");
+	else if (kind == 1)
+		out("Advice      only pb, pa and ra: this looks like radix sort. "
+			"Radix\n            makes about the same count on every input "
+			"(1084 for 100,\n            6784 for 500), so good, never "
+			"excellent.\n");
 	else
 		out("Advice      only pb, pa, ra and rb: this looks like radix sort,"
 			"\n            with B sorted on the next bit too.\n");
 }
 
 /*
-** When the moves are clean but the count is still too high for 5/5,
+** When the moves are clean but the count is still too high for the top grade,
 ** says what kind of change helps.
 */
 void	print_advice(int n, const t_ops *ops, const t_report *r)
@@ -94,7 +107,7 @@ void	print_advice(int n, const t_ops *ops, const t_report *r)
 	if (r->best.count <= limit(n))
 	{
 		out("Advice      cut the wasted moves below: that is enough "
-			"for 5/5\n");
+			"for %s\n", top_grade());
 		return ;
 	}
 	if (!r->mg.count && looks_like_radix(n, ops))
@@ -102,8 +115,8 @@ void	print_advice(int n, const t_ops *ops, const t_report *r)
 	else
 		out("Advice      too many moves, even without the wasted ones: "
 			"the\n            algorithm itself has to change.\n");
-	out("            For 5/5, most students push to B, then bring back "
+	out("            For %s, most students push to B, then bring back "
 		"each time\n            the number that costs the fewest moves, "
 		"turning A and B\n            together with rr and rrr "
-		"(\"cost-based\" or \"Turk\" sort).\n");
+		"(\"cost-based\" or \"Turk\" sort).\n", top_grade());
 }

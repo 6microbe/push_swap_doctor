@@ -33,21 +33,27 @@ static int	count_grade(const t_batch *b, const char *g)
 	return (count);
 }
 
+/*
+** One bar per grade seen, in the order of the scale in use (new, old).
+*/
 static void	print_grades(const t_batch *b)
 {
-	static const char	*grades[8] = {"5/5", "4/5", "3/5", "2/5", "1/5",
-		"0/5", "OK", "KO"};
+	static const char	*lists[2][9] = {{"excellent", "good", "pass",
+		"fail", "OK", "KO", NULL}, {"5/5", "4/5", "3/5", "2/5", "1/5", "0/5",
+		"OK", "KO", NULL}};
 	int					i;
 	int					count;
 	int					bar;
+	const char			*g;
 
 	i = -1;
-	while (++i < 8)
+	while (lists[options()->old_scale][++i])
 	{
-		count = count_grade(b, grades[i]);
+		g = lists[options()->old_scale][i];
+		count = count_grade(b, g);
 		if (count == 0)
 			continue ;
-		out("  %-4s " GREEN, grades[i]);
+		out("  %-9s " GREEN, g);
 		bar = count * 40 / b->total + 1;
 		while (bar--)
 			out("#");
@@ -98,7 +104,7 @@ int	print_summary(const t_batch *b)
 	int		failed;
 	long	sum;
 	int		max;
-	char	g[4];
+	char	g[GRADE_LEN];
 
 	stats(b, &failed, &sum, &max);
 	print_title(b, failed);
@@ -112,7 +118,10 @@ int	print_summary(const t_batch *b)
 		print_target(b->size, max);
 	if (grade(b->size, 0, g))
 	{
-		out("\nGrades:\n");
+		if (b->size == 100 || b->size == 500)
+			out("\nGrades (%s):\n", scale_text());
+		else
+			out("\nGrades:\n");
 		print_grades(b);
 	}
 	return (failed);

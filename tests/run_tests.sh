@@ -372,6 +372,53 @@ PS_ALGO=radix:b chunks "radix with rb: no fixed count" lacks "1084 for 100" "" 1
 PS_ALGO=turk:both chunks "Turk is not 2 pivots" lacks "^Quicksort" "" 500 28
 out=$(./ps_doctor -n ./tests/push_swap --chunks 0 3 2 1 2>&1); [ $? = 2 ] && ok "--chunks 0 refused" || ko "--chunks 0 refused"
 
+echo "grades (new subject 1.0.0, and the old 5/5 scale)"
+# n sorted numbers + k times "sa": still sorted, exactly k operations
+S100=$(seq 1 100); S500=$(seq 1 500)
+# lacks NAME PATTERN INPUT ARGS...: exit 0 and PATTERN not in the report
+lacks() {
+	name=$1; pattern=$2; input=$3; shift 3
+	out=$(printf "%b" "$input" | $VG ./ps_doctor -n "$@" 2>&1)
+	got=$?
+	if [ "$got" = 0 ] && ! printf "%s" "$out" | grep -q -- "$pattern"; then
+		ok "$name"
+	else
+		ko "$name (exit $got)"
+	fi
+}
+sas() { printf 'sa\\n%.0s' $(seq 1 "$1"); }
+expect "100: 698 is excellent"          0 "Grade       excellent" "$(sas 698)" $S100
+expect "100: 700 is good"               0 "Grade       good"      "$(sas 700)" $S100
+expect "100: 1498 is good"              0 "Grade       good"      "$(sas 1498)" $S100
+expect "100: 1500 is pass"              0 "Grade       pass"      "$(sas 1500)" $S100
+expect "100: 2000 is fail"              0 "Grade       fail"      "$(sas 2000)" $S100
+expect "500: 5498 is excellent"         0 "Grade       excellent" "$(sas 5498)" $S500
+expect "500: 5500 is good"              0 "Grade       good"      "$(sas 5500)" $S500
+expect "500: 8000 is pass"              0 "Grade       pass"      "$(sas 8000)" $S500
+expect "500: 12000 is fail"             0 "Grade       fail"      "$(sas 12000)" $S500
+expect "the scale is named"             0 "(new subject"          "$(sas 2)" $S100
+expect "target: next grade, then top"   0 "under 1500 operations for good (1 to cut), 700 for excellent" "$(sas 1500)" $S100
+expect "target from good: excellent"    0 "under 700 operations for excellent (1 to cut)$" "$(sas 700)" $S100
+lacks  "excellent: no target"           "^Target" "$(sas 2)" $S100
+expect "--old-scale: 698 is 5/5"        0 "Grade       5/5"       "$(sas 698)" --old-scale $S100
+expect "--old-scale: 900 is 3/5"        0 "Grade       3/5"       "$(sas 900)" --old-scale $S100
+expect "--old-scale: 1500 is 0/5"       0 "Grade       0/5"       "$(sas 1500)" --old-scale $S100
+expect "--old-scale: 5500 is 4/5"       0 "Grade       4/5"       "$(sas 5500)" --old-scale $S500
+expect "--old-scale: target 5/5"        0 "under 700 operations for 5/5" "$(sas 1500)" --old-scale $S100
+expect "3 numbers: OK, no scale"        0 "Grade       OK$"       "rra\n" 2 3 1
+expect "5 numbers: KO over 12"          0 "Grade       KO$"       "$(sas 14)" 1 2 3 4 5
+N100=$(awk 'BEGIN { srand(7); for (i = 1; i <= 100; i++) printf "%d ", int(rand() * 1000000) * 1000 + i }')
+run   "old push_swap (refuses --bench): old scale" 0 "Grade       [0-5]/5   (old subject" "" $N100
+run   "old push_swap, Error on stdout: old scale" 0 "(old subject" errout $N100
+run   "new push_swap (knows --bench): new scale"   0 "Grade       [a-z]*   (new subject" flags $N100
+run   "new push_swap, --bench given: new scale"    0 "(new subject" flags --bench $N100
+run   "new push_swap, --old-scale: old scale"      0 "(old subject" flags --old-scale $N100
+batch "batch, old push_swap: old scale"   0 "Grades (old subject" "" 100 3
+batch "batch, Error on stdout: old scale"  0 "Grades (old subject" errout 100 3
+batch "batch, new push_swap: new scale"   0 "Grades (new subject" flags 100 3
+batch "batch worst run, new scale"        0 "grade fail"          flags 100 3
+batch "batch --old-scale"                 0 "Grades (old subject" flags --old-scale 100 3
+echo ""
 echo "analyzer fuzz (rewrite must end in the same state and never be longer)"
 res=$(awk -v SEED=42 -v COUNT=3000 -f tests/gen_cases.awk | ./tests/fuzz \
 	| awk '{ t++; if ($3 != 1) d++; if ($5 != 1) l++ } END { print t, d+0, l+0 }')

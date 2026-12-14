@@ -31,6 +31,7 @@
 # define MAX_OUTPUT 67108864
 # define NUL_MARK 1
 # define MAX_FLAGS 8
+# define GRADE_LEN 12
 # define MIN_CHUNK 3
 # define MIN_PUSHED 60
 # define MIN_MEAN_CHUNK 5
@@ -102,6 +103,7 @@ typedef struct s_opts
 	int		count;
 	int		bench;
 	int		chunks;
+	int		old_scale;
 	char	strategy[64];
 	char	disorder[24];
 }	t_opts;
@@ -390,7 +392,7 @@ typedef struct s_run
 	int		detail;
 	int		wasted;
 	int		exit_code;
-	char	grade[4];
+	char	grade[GRADE_LEN];
 }	t_run;
 
 typedef struct s_batch
@@ -419,6 +421,8 @@ int			put_flags(char **av, int copy);
 void		find_strategy(const char *path, const int *values, int n,
 				const t_exec *ex);
 void		print_strategy(void);
+int			probe_scale(const char *path, const int *values, int n,
+				t_exec *b);
 
 /* parse */
 int			parse_numbers(int argc, char **argv, int **out);
@@ -460,6 +464,12 @@ void		pass_free(t_pass *p);
 int			add_spot(t_report *r, int index, int saved, int kind);
 void		report_free(t_report *r);
 int			grade(int n, int count, char *out);
+const char	*scale_text(void);
+int			new_limit(int n, int t);
+const char	*new_name(int t);
+int			new_tier(int n, int count);
+const char	*top_grade(void);
+int			next_target(int n, int count, const char **name);
 int			find_chunks(const int *ranks, int n, const t_ops *ops,
 				t_report *r);
 int			chunk_cuts(const int *q, int m, int *cut);

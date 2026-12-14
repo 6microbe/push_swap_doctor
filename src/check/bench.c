@@ -48,28 +48,51 @@ static void	read_bench(const char *err)
 }
 
 /*
+** Runs push_swap with --bench once (added when not given yet). When it
+** answers Error (on stderr, or on stdout as some do), it is from the old
+** subject: grades then follow the old scale. Silence, a crash or a hang
+** proves nothing: no change.
+** Returns 0 when push_swap could not be started (b is still freed safe).
+*/
+int	probe_scale(const char *path, const int *values, int n, t_exec *b)
+{
+	t_opts	*o;
+	int		added;
+	int		ok;
+
+	o = options();
+	added = !o->bench && o->count < MAX_FLAGS;
+	if (added)
+		o->flags[o->count++] = "--bench";
+	ok = run_program(path, values, n, b);
+	if (added)
+		o->count--;
+	if (ok && !b->signal && !b->timed_out
+		&& ((b->err && strstr(b->err, "Error"))
+			|| (b->text && !strncmp(b->text, "Error", 5))))
+		o->old_scale = 1;
+	return (ok);
+}
+
+/*
 ** The strategy push_swap picks, read from its --bench lines (new subject).
 ** The report always comes from the run without --bench: here push_swap
-** runs once more, with it, and an old push_swap that refuses it changes
-** nothing.
+** runs once more, with it, and an old push_swap that refuses it only
+** switches the grades to the old scale.
 */
 void	find_strategy(const char *path, const int *values, int n,
 	const t_exec *ex)
 {
-	t_opts	*o;
 	t_exec	b;
 
-	o = options();
-	if (o->bench || o->count >= MAX_FLAGS)
+	if (options()->bench || options()->count >= MAX_FLAGS)
 	{
 		read_bench(ex->err);
 		return ;
 	}
-	o->flags[o->count++] = "--bench";
-	if (run_program(path, values, n, &b) && !b.signal && !b.timed_out
+	if (probe_scale(path, values, n, &b) && !b.signal && !b.timed_out
 		&& !b.exit_code)
 		read_bench(b.err);
-	o->count--;
 	free(b.text);
 	free(b.err);
 }

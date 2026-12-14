@@ -22,7 +22,7 @@ static void	text(t_viz *v, int *xy, int color, const char *s)
 static void	draw_status(t_viz *v, int *xy)
 {
 	char	buf[96];
-	char	g[4];
+	char	g[GRADE_LEN];
 
 	snprintf(buf, sizeof(buf), "op %d / %d   speed %d ops/s",
 		v->index, v->ops->count, ops_per_second(v->speed));

@@ -42,6 +42,22 @@ static int	settings(int argc, char **argv, t_batch *b)
 	return (1);
 }
 
+/*
+** The grades of each run need the scale first: one short run with --bench
+** tells an old push_swap (Error) from a new one.
+*/
+static void	pick_scale(const char *path)
+{
+	static const int	values[3] = {2, 3, 1};
+	t_exec				b;
+
+	if (options()->old_scale)
+		return ;
+	probe_scale(path, values, 3, &b);
+	free(b.text);
+	free(b.err);
+}
+
 static void	free_runs(t_batch *b)
 {
 	int	i;
@@ -62,6 +78,7 @@ int	batch_main(int argc, char **argv)
 
 	if (!settings(argc, argv, &b))
 		return (2);
+	pick_scale(b.path);
 	b.runs = calloc(b.total, sizeof(t_run));
 	failed = 2;
 	if (b.runs && run_all(&b))

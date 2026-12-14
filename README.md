@@ -2,9 +2,9 @@
 
 > Fait par **Microbe** (`abouchbo`) pour les étudiants de 42 · projet étudiant, non officiel.
 
-<p><img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK"> <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo"> <img src="https://img.shields.io/badge/tests-223%2F223-brightgreen" alt="223 tests"></p>
+<p><img src="https://img.shields.io/badge/norminette-OK-brightgreen" alt="norminette OK"> <img src="https://img.shields.io/badge/sudo-pas%20besoin-brightgreen" alt="sans sudo"> <img src="https://img.shields.io/badge/tests-253%2F253-brightgreen" alt="253 tests"></p>
 
-**Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il te donne ta note, combien de coups couper pour 5/5 et où tu les gaspilles. Il repère aussi les crashs et les fuites, et rejoue ton tri dans une fenêtre.
+**Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il te donne ta note, combien de coups couper pour la note suivante et où tu les gaspilles. Il repère aussi les crashs et les fuites, et rejoue ton tri dans une fenêtre.
 
 <p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/report.png" width="720" alt="Le rapport de ps_doctor sur 100 nombres : Grade 3/5, Target under 700 operations for 5/5 (385 to cut), et la liste des coups gaspillés, dont pb then pa au coup 100. Dessous, la fenêtre arrêtée sur ce coup : wasted move here."></p>
 
@@ -43,6 +43,7 @@ Ta stratégie est reconnue à partir de tes coups seulement. Les couleurs, `Phas
 ```
 
 - `--simple`, `--medium`, `--complex`, `--adaptive` et `--bench` sont passés à ton push_swap. Le pire run du batch est sauvé : `./ps_doctor ../push_swap $(cat ps_worst.txt)`. Un pipe marche aussi : `ARG="4 67 3 87 23"; ../push_swap/push_swap $ARG | ./ps_doctor $ARG`.
+- **Note :** barème du sujet (excellent sous 700 / 5500 coups, good sous 1500 / 8000, pass sous 2000 / 12000, pour 100 / 500 nombres). Si ton push_swap refuse `--bench` (ancien sujet), c'est l'ancien barème sur 5. `--old-scale` le force.
 - **Fenêtre :** `espace` lecture/pause, `←` `→` pas à pas, `↑` `↓` vitesse, `échap` quitter. Rose = coup gaspillé.
 
 ## Un problème ?
@@ -57,4 +58,4 @@ Ta stratégie est reconnue à partir de tes coups seulement. Les couleurs, `Phas
 | autre chose | ouvre une [issue](https://github.com/6microbe/push_swap_doctor/issues) |
 
 ## Pour les curieux
-`make test` (223 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)). ⭐ Si push_swap doctor t'a fait gagner des points, une étoile fait plaisir.
+`make test` (253 tests), `VALGRIND=1 make test`, `tests/run_all.sh` (tout). Norme de 42 respectée. Licence [MIT](LICENSE). Fenêtre : [MiniLibX](https://github.com/42Paris/minilibx-linux), en-têtes X11 de X.Org sous licence MIT ([x11/README.md](x11/README.md)). ⭐ Si push_swap doctor t'a fait gagner des points, une étoile fait plaisir.

@@ -57,7 +57,7 @@ static void	print_status(const t_run *run)
 	const char	*color;
 
 	color = RED;
-	if (!strcmp(run->grade, "5/5") || !strcmp(run->grade, "OK")
+	if (!strcmp(run->grade, top_grade()) || !strcmp(run->grade, "OK")
 		|| !run->grade[0])
 		color = GREEN;
 	if (run->status != RUN_OK)
@@ -66,7 +66,7 @@ static void	print_status(const t_run *run)
 		print_problem(run);
 		return ;
 	}
-	out(GREEN "sorted " RESET "%6d ops  %s%-4s" RESET, run->count, color,
+	out(GREEN "sorted " RESET "%6d ops  %s%-9s" RESET, run->count, color,
 		run->grade);
 	if (run->wasted > 0)
 		out(PINK "%5d wasted" RESET, run->wasted);

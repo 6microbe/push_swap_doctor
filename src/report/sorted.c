@@ -19,7 +19,7 @@
 
 static void	print_waste(int n, const t_report *r)
 {
-	char	g[4];
+	char	g[GRADE_LEN];
 
 	if (r->saved == 0)
 	{
@@ -38,9 +38,11 @@ static void	print_waste(int n, const t_report *r)
 */
 void	print_sorted(int n, const t_ops *ops, const t_report *r)
 {
-	char	g[4];
+	char	g[GRADE_LEN];
 
-	if (grade(n, ops->count, g))
+	if (grade(n, ops->count, g) && (n == 100 || n == 500))
+		out("Grade       %s" DIM "   (%s)" RESET "\n", g, scale_text());
+	else if (n == 3 || n == 5)
 		out("Grade       %s\n", g);
 	else
 		out("Grade       " DIM "only for 3, 5, 100 or 500 numbers"
