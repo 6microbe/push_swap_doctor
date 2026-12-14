@@ -6,7 +6,7 @@
 
 **Un checker pour ton `push_swap` qui ne dit pas juste OK ou KO.** Il te donne ta note, combien de coups couper pour la note suivante et où tu les gaspilles. Il repère aussi les crashs et les fuites, et rejoue ton tri dans une fenêtre.
 
-<p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/report.png" width="720" alt="Le rapport de ps_doctor sur 100 nombres : Grade 3/5, Target under 700 operations for 5/5 (385 to cut), et la liste des coups gaspillés, dont pb then pa au coup 100. Dessous, la fenêtre arrêtée sur ce coup : wasted move here."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/6microbe/push_swap_doctor/assets/report.png" width="720" alt="Le rapport de ps_doctor sur 100 nombres : Grade good, Target under 700 operations for excellent (385 to cut), et la liste des coups gaspillés, dont pb then pa au coup 100. Dessous, la fenêtre arrêtée sur ce coup : wasted move here."></p>
 
 ## Démarrer
 ```sh
